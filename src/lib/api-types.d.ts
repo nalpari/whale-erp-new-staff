@@ -10615,7 +10615,7 @@ export interface components {
         CheckInBlockDto: {
             /** @enum {string} */
             reason: "STORE_CLOSED" | "CONTRACT_PENDING_SIGNATURE" | "NO_CONTRACT";
-            /** @description 서명 대기 계약 — 「계약서 보기」로 연다. 그 밖에는 null */
+            /** @description 체결할 계약(직원 서명 대기 · 직원 수정 요청 중 가장 최근, ATT-08 · CTR-27) — 「계약서 보기」로 연다. 그 밖에는 null */
             contractId: number | null;
         };
         OpenCheckInDto: {
@@ -11077,7 +11077,9 @@ export interface components {
             retiredDate: string | null;
             /**
              * @description 이 소속에 신고 정보를 냈는지 — 신고 정보 조회(`GET /me/memberships/:staffMemberId/tax-profile`)의 `taxProfile` 이 null 이
-             *     아닌 것과 같다(보존 기간이 지났으면 false). 직원 앱이 소속마다 신고 정보를 풀어 보지 않고 입력 안내를 가른다(WHALEERP-775)
+             *     아닌 것과 같다(보존 기간이 지났으면 false). 직원 앱이 소속마다 신고 정보를 풀어 보지 않고 입력 안내를 가른다(WHALEERP-775).
+             *     false 라도 퇴직한 소속(retiredDate 가 오늘 앞)은 넣을 수 없다(PUT 409 STAFF_RETIRED) — 입력 안내는 지금 소속에만 둔다.
+             *     「낸 적 없음」과 「보존 기간이 지나 지움」은 신고 정보 조회의 expired 로 가른다
              */
             taxProfileSubmitted: boolean;
         };
@@ -11255,12 +11257,19 @@ export interface components {
             hqSharingConsented?: boolean;
             /**
              * @description [필수] 직원 앱 서비스 이용약관 동의 — 실으면 true 만 받는다(ACC-23). 시행 중인 버전(STAFF_TERMS_SERVICE)에 동의한 것으로 남는다.
-             *     이 칸과 privacyAgreed 가 둘 다 빠지면(약관 칸이 없던 예전 앱) 가입은 마치고 동의를 남기지 않는다 — 앱이 홈에서 받는다
+             *     약관 칸을 모두 빼면(약관 칸이 없던 예전 앱) 가입은 마치고 동의를 남기지 않는다 — 앱이 홈에서 받는다.
+             *     약관 칸 여섯(termsServiceAgreed · privacyAgreed · marketingAgreed · termsServiceVersion · privacyVersion · marketingVersion)은 모두 싣거나 모두 뺀다 — 하나라도 실으면 필수 둘이 true 이고 보인 버전 셋이 있어야 한다(아니면 400). 모두 빼는 것은 약관 칸이 없던 예전 앱뿐이다
              */
             termsServiceAgreed?: boolean;
-            /** @description [필수] 개인정보 수집·이용 동의 — 실으면 true 만 받는다(ACC-23). 시행 중인 버전(STAFF_PRIVACY)에 동의한 것으로 남는다 */
+            /**
+             * @description [필수] 개인정보 수집·이용 동의 — 실으면 true 만 받는다(ACC-23). 시행 중인 버전(STAFF_PRIVACY)에 동의한 것으로 남는다.
+             *     약관 칸 여섯(termsServiceAgreed · privacyAgreed · marketingAgreed · termsServiceVersion · privacyVersion · marketingVersion)은 모두 싣거나 모두 뺀다 — 하나라도 실으면 필수 둘이 true 이고 보인 버전 셋이 있어야 한다(아니면 400). 모두 빼는 것은 약관 칸이 없던 예전 앱뿐이다
+             */
             privacyAgreed?: boolean;
-            /** @description [선택] 마케팅 정보 수신 동의(MARKETING) — 빼면 동의하지 않음. 동의하지 않아도 이력에 한 줄 남는다 */
+            /**
+             * @description [선택] 마케팅 정보 수신 동의(MARKETING) — 빼면 동의하지 않음. 동의하지 않아도 이력에 한 줄 남는다.
+             *     약관 칸 여섯(termsServiceAgreed · privacyAgreed · marketingAgreed · termsServiceVersion · privacyVersion · marketingVersion)은 모두 싣거나 모두 뺀다 — 하나라도 실으면 필수 둘이 true 이고 보인 버전 셋이 있어야 한다(아니면 400). 모두 빼는 것은 약관 칸이 없던 예전 앱뿐이다
+             */
             marketingAgreed?: boolean;
             /** @description 이 기기 — 로그인과 같다. 같은 기기의 앞 접속을 끝낸다 */
             deviceIdentifier?: string;
@@ -24482,7 +24491,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description STORE_CLOSED — 폐점한 근무지 / CONTRACT_PENDING_SIGNATURE — 직원 서명 대기 계약(contractId) / NO_CONTRACT — 오늘이 서명 완료 근로계약 기간 밖이거나 퇴직일이 지남 (ATT-12) */
+            /** @description STORE_CLOSED — 폐점한 근무지 / CONTRACT_PENDING_SIGNATURE — 직원 서명 대기 · 직원 수정 요청 계약(contractId, ATT-08 · CTR-27) / NO_CONTRACT — 오늘이 서명 완료 근로계약 기간 밖이거나 퇴직일이 지남 (ATT-12) */
             422: {
                 headers: {
                     [name: string]: unknown;
