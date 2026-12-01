@@ -84,7 +84,7 @@ export function CheckInScreen({
   mapKey: string | null;
   /** 위치 수집을 일시 중지한 시각(ISO, 내 정보 api). 일시 중지가 아니거나 못 받았으면 null */
   pausedAt: string | null;
-  /** 출근이 서명 대기 계약으로 막혔을 때 계약 미체결 시트가 잇는 계약서(146). 막히지 않았으면 null */
+  /** 출근이 체결할 계약(서명 대기 · 직원 수정 요청)으로 막혔을 때 계약 미체결 시트가 잇는 계약서(146). 막히지 않았으면 null */
   signWaiting: CheckInSignWaiting | null;
 }) {
   const { store, locationConsent: consent, openCheckIn, checkInBlock } = data;
@@ -105,7 +105,7 @@ export function CheckInScreen({
   // 이번 버튼에서 읽은 위치 읽음 — 범위 밖 출근 · 퇴근 확인 시트가 등록할 때 함께 보낸다
   const [readId, setReadId] = useState<number | null>(null);
   const [sheet, setSheet] = useState<Sheet>(needsConsent ? "consent" : null);
-  // 출근을 누른 뒤에야 api 가 서명 대기로 막았을 때 그 응답이 지목한 계약 — 화면이 미리 몰랐던(signWaiting 없음) 경우에 시트가 그 계약서로 잇는다
+  // 출근을 누른 뒤에야 api 가 체결할 계약(서명 대기 · 직원 수정 요청)으로 막았을 때 그 응답이 지목한 계약 — 화면이 미리 몰랐던(signWaiting 없음) 경우에 시트가 그 계약서로 잇는다
   const [pressBlockedId, setPressBlockedId] = useState<number | null>(null);
   const [declined, setDeclined] = useState(false);
   const [done, setDone] = useState<AttendanceRecordResult | null>(null);
@@ -652,7 +652,7 @@ export function CheckInScreen({
         {dock && <Dock onPage>{dock}</Dock>}
       </div>
 
-      {/* 위치정보 동의(운영 정책 ATT-06 · ATT-23): 서비스 약관과 따로, 첫 출근 등록 때 · 약관 버전이 바뀌면 다시. 문구는 법무 검토 중(ATT-8) — 반경 밖 확인 필요 표시 문장은 2026-10-26 재영 안,
+      {/* 위치정보 동의(운영 정책 ATT-06 · ATT-23): 서비스 약관과 따로, 첫 출근 등록 때 · 약관 버전이 바뀌면 다시. 문구는 법무 검토 중(ATT-8) — 반경 밖 확인 필요 표시 문장은 2026-10-26 재영 안(「와 사유」는 WHALEERP-780, ATT-06),
           탭 진입 때 읽기 · 카카오 전달은 2026-10-28 재영 안(ATT-05 · ATT-22 v229). 카카오 전달을 「제공」 · 「위탁」 중 무엇으로 쓸지는 법무 결과에 따라 고친다.
           문구는 버전 갈래별 고정 요약이다 — 새 버전이 받는 곳 · 쓰는 곳을 바꾸면 갈래를 더한다. 문구는 시행 중인 약관 버전(mapConsented)에 맞춘다 — api 는 동의를 그 버전으로 기록하므로, v1.1 미만이면 v1.0 문구를 보여야
           보인 고지와 기록이 맞는다(배포 사이 · 롤백, 2026-10-28 PR #45 리뷰). v1.0 문구는 이미 나가 동의를 받은 문구라 고치지 않는다. */}
@@ -661,12 +661,12 @@ export function CheckInScreen({
           <p className="text-[14px] text-staff-text-sub [&_b]:font-bold [&_b]:text-staff-text">
             출퇴근 탭에 들어올 때와 출근 · 퇴근 버튼을 누를 때 위치를 읽어 <b>매장 안인지</b> 확인하고, 지도에 근무지와 내 위치를 보여
             줍니다. <b>위치는 서버로 보내지 않습니다.</b> 다만 지도를 보여 주려고 <b>카카오 지도에 대략적인 위치</b>가 전달됩니다.
-            기록에는 <b>출퇴근 시각</b>이 남습니다. 반경 밖이면 <b>확인 필요 표시만</b> 남고 관리자 검토 뒤 지웁니다.
+            기록에는 <b>출퇴근 시각</b>이 남습니다. 반경 밖이면 <b>확인 필요 표시와 사유만</b> 남고 관리자 검토 뒤 지웁니다.
           </p>
         ) : (
           <p className="text-[14px] text-staff-text-sub [&_b]:font-bold [&_b]:text-staff-text">
             출근 · 퇴근 버튼을 누를 때 <b>매장 안인지</b>를 위치로 확인합니다. <b>위치는 휴대전화 안에서만 확인하고 서버로 보내지 않습니다.</b>{" "}
-            기록에는 <b>출퇴근 시각</b>이 남습니다. 반경 밖이면 <b>확인 필요 표시만</b> 남고 관리자 검토 뒤 지웁니다.
+            기록에는 <b>출퇴근 시각</b>이 남습니다. 반경 밖이면 <b>확인 필요 표시와 사유만</b> 남고 관리자 검토 뒤 지웁니다.
           </p>
         )}
         <Sunken>
@@ -675,13 +675,13 @@ export function CheckInScreen({
               mapConsented
                 ? [
                     ["쓰는 곳", "출퇴근 등록 판정 · 출퇴근 화면 지도 표시"],
-                    ["남기는 것", "출퇴근 시각 · 반경 밖이면 확인 필요 표시(관리자 검토 뒤 지움)"],
+                    ["남기는 것", "출퇴근 시각 · 반경 밖이면 확인 필요 표시와 사유(관리자 검토 뒤 지움)"],
                     ["전달하는 곳", "카카오(지도 표시, 대략적인 위치)"],
                     ["동의 철회", "내 정보에서 언제든"],
                   ]
                 : [
                     ["쓰는 곳", "출퇴근 등록 판정"],
-                    ["남기는 것", "출퇴근 시각 · 반경 밖이면 확인 필요 표시(관리자 검토 뒤 지움)"],
+                    ["남기는 것", "출퇴근 시각 · 반경 밖이면 확인 필요 표시와 사유(관리자 검토 뒤 지움)"],
                     ["동의 철회", "내 정보에서 언제든"],
                   ]
             }
@@ -778,14 +778,14 @@ export function CheckInScreen({
         <Sunken prose>관리자는 최근 3개월 이내의 기록만 수정할 수 있습니다.</Sunken>
       </BottomSheet>
 
-      {/* 근로계약 기간 밖 출근(ATT-12): 서명 대기 계약이 있으면 서명하면 바로 출근할 수 있다 — 데모 check-in 의 nocontract 처럼 경고판(서명할
-          계약 수 · 남은 기한)과 「계약서 서명하기」로 그 계약서(staff #44)에 잇는다(146). 출근을 누른 뒤 api 가 막았는데 화면이 미리 몰랐으면
+      {/* 근로계약 기간 밖 출근(ATT-08 · ATT-12): 직원 서명 대기나 직원 수정 요청 계약이 있으면(수정 요청만 있어도 같다, CTR-27 · WHALEERP-777)
+          경고판(확인할 계약 수 · 남은 기한)과 [계약서 보기]로 그 계약서(staff #44)에 잇는다(146). 두 시트 본문 첫 문장은 정책 문구 그대로. 출근을 누른 뒤 api 가 막았는데 화면이 미리 몰랐으면
           (signWaiting 없음) api 응답이 지목한 계약서로, 그것도 없으면 그 근무지 계약서 목록으로 간다. 남은 기한이 7일 이내면 기한 글자만 굵게(홈 카드와 같다) */}
       <BottomSheet
         open={sheet === "nocontract"}
         onClose={() => setSheet(null)}
-        title="근로계약서 서명이 필요합니다"
-        description="근로계약서에 서명해야 출퇴근을 등록할 수 있습니다."
+        title="근로계약을 체결해야 출근할 수 있습니다"
+        description="오늘 날짜가 들어간 서명 완료 근로계약이 있어야 출퇴근을 등록할 수 있습니다."
       >
         {signWaiting && signWaiting.count !== null && signWaiting.count > 0 && (
           <Link
@@ -794,7 +794,7 @@ export function CheckInScreen({
             className="flex min-h-[52px] items-center gap-[12px] rounded-[12px] bg-[#fff6e5] p-[14px] text-[#956013] transition-opacity duration-150 ease-out active:opacity-80"
           >
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[14px] font-semibold">서명할 근로계약서 {signWaiting.count}건</span>
+              <span className="text-[14px] font-semibold">확인할 근로계약서 {signWaiting.count}건</span>
               <span className="sr-only">, </span>
               {/* 기한이 없는 서명 대기(api 는 발송 때 기한을 넣어 나오지 않는다 — 방어용)는 홈 카드와 같은 글자 */}
               <span className={`text-[12px] ${signWaiting.urgent ? "font-bold" : ""}`}>{signWaiting.left ?? "서명을 기다립니다"}</span>
@@ -803,7 +803,7 @@ export function CheckInScreen({
           </Link>
         )}
         <Button href={nocontractHref(signWaiting, store.storeId, pressBlockedId)} transitionTypes={["nav-forward"]}>
-          계약서 서명하기
+          계약서 보기
         </Button>
       </BottomSheet>
 
@@ -811,7 +811,7 @@ export function CheckInScreen({
         open={sheet === "noperiod"}
         onClose={() => setSheet(null)}
         title="오늘은 근로계약 기간이 아닙니다"
-        description={<>{"근로계약 기간에만 출퇴근을 등록할 수 있습니다.\n"}<strong>근무지 관리자에게 문의해 주세요.</strong></>}
+        description={<>{"오늘 날짜가 들어간 서명 완료 근로계약이 있어야 출퇴근을 등록할 수 있습니다.\n"}<strong>근무지 관리자에게 문의해 주세요.</strong></>}
       >
         {null}
       </BottomSheet>

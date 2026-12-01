@@ -27,7 +27,7 @@ export default async function CheckInPage() {
   // 퇴직한 소속이 있을 때만 퇴직 후 안내 — 가입 직후 · 계약 전(거절 · 만료)에는 중립 안내. 퇴직 포함 목록을 못 받으면 중립 안내
   const retired = memberships && !current && (await hasRetiredMembership());
   const attendance = current && (await getMyAttendance(current.staffMemberId));
-  // 출근이 서명 대기 계약으로 막혔으면 시트가 그 계약서로 잇는다(146) — 그때만 내 계약 목록을 받는다
+  // 출근이 체결할 계약(서명 대기 · 직원 수정 요청, WHALEERP-777)으로 막혔으면 시트가 그 계약서로 잇는다(146) — 그때만 내 계약 목록을 받는다
   const block = attendance?.checkInBlock;
   const signWaiting =
     attendance && block?.reason === "CONTRACT_PENDING_SIGNATURE"
