@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Alert, BottomNav, Notice } from "@/components/common";
 import { getCurrentMembership, hasRetiredMembership } from "@/lib/current-membership";
 import { getMyTodos } from "@/lib/my-todos";
+import { notificationOrigin, notificationsBackHref } from "@/lib/notifications";
 import { getMyWorkSchedules } from "@/lib/my-work-schedules";
 import { requireSession } from "@/lib/session";
 import { kstDate, parseMonth } from "@/lib/work-schedules";
@@ -28,13 +29,14 @@ export default async function WorkPage({ searchParams }: PageProps<"/work">) {
   const current = memberships?.current;
   // 퇴직한 소속이 있을 때만 퇴직 후 안내 — 가입 직후 · 계약 전(거절 · 만료)에는 중립 안내. 퇴직 포함 목록을 못 받으면 중립 안내
   const retired = memberships && !current && (await hasRetiredMembership());
+  const origin = notificationOrigin(params.from, params.more);
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* 하단 메뉴로 열면 뒤로 가기가 없고, 알림에서 열었으면(?from=notifications) 알림 목록으로 돌아간다(2026-11-24 사용자 지정) */}
+      {/* 하단 메뉴로 열면 뒤로 가기가 없고, 알림에서 열었으면(?from=notifications) 보던 분량(?more=)의 알림함으로 돌아간다(2026-11-24 사용자 지정, WHALEERP-781) */}
       {/* 근무지는 홈과 같은 머리줄에서 보이고 바꾼다 — 근무지 카드는 뺐다(2026-11-24 사용자 지정) */}
       <div className="bg-white px-[24px] pt-[16px] pb-[8px]">
-        <StoreHeader title="근무 정보" backHref={params.from === "notifications" ? "/notifications" : undefined} />
+        <StoreHeader title="근무 정보" backHref={origin === null ? undefined : notificationsBackHref(origin)} />
       </div>
       <div className="flex flex-1 flex-col gap-[12px] px-[22px] pt-[12px] pb-[24px] leading-[1.5]">
         {!memberships ? (

@@ -2,14 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Alert, BottomNav, Button, PageHeader } from "@/components/common";
 import { getMyNotifications } from "@/lib/my-notifications";
+import { NOTIFICATION_MAX_PAGES, NOTIFICATION_PAGE_SIZE, notificationMore } from "@/lib/notifications";
 import { requireSession } from "@/lib/session";
 import { NotificationList } from "./notification-list";
 
 export const metadata: Metadata = { title: "알림 · Whale ERP" };
-
-const PAGE_SIZE = 20;
-/** api 최대(200)까지 「더 보기」로 늘린다 — 14일치라 그보다 많을 일은 드물다 */
-const MAX_PAGES = 10;
 
 // 머리줄 오른쪽 톱니(데모 notify settingsButton). public/icons 에 없어 데모처럼 글자색을 따르는 선 아이콘으로 그린다 — 이 화면에만 나온다.
 function GearIcon() {
@@ -22,12 +19,11 @@ function GearIcon() {
 }
 
 // 알림함(목업 notify.html, WHALEERP-266). 종에서 들어온다(NOTI-5). 모든 근무지의 알림, 받은 지 14일 안의 것(NOTI-3).
-// 「더 보기」는 주소 ?more= 로 받는 건수를 늘린다 — 새로 고침해도 같은 만큼 보인다.
+// 「더 보기」는 주소 ?more= 로 받는 건수를 늘린다 — 새로 고침해도 같은 만큼 보이고, 알림이 연 화면에서 뒤로 와도 같은 만큼이다(LST-04).
 export default async function NotificationsPage({ searchParams }: PageProps<"/notifications">) {
   await requireSession();
-  const raw = (await searchParams).more;
-  const more = Math.min(Math.max(Number(typeof raw === "string" ? raw : 1) || 1, 1), MAX_PAGES);
-  const list = await getMyNotifications(`pageSize=${PAGE_SIZE * more}`);
+  const more = notificationMore((await searchParams).more);
+  const list = await getMyNotifications(`pageSize=${NOTIFICATION_PAGE_SIZE * more}`);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -58,7 +54,8 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
             items={list.items}
             unreadCount={list.unreadCount}
             now={new Date().toISOString()}
-            moreHref={list.total > list.items.length && more < MAX_PAGES ? `/notifications?more=${more + 1}` : null}
+            more={more}
+            moreHref={list.total > list.items.length && more < NOTIFICATION_MAX_PAGES ? `/notifications?more=${more + 1}` : null}
           />
         )}
       </div>

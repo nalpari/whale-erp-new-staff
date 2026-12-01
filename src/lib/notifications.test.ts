@@ -1,7 +1,16 @@
 // node --test src/lib/notifications.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PREFERENCE_ITEMS, isPreferenceCategory, targetHref, timeLabel } from "./notifications.ts";
+import {
+  PREFERENCE_ITEMS,
+  isPreferenceCategory,
+  keepNotificationOrigin,
+  notificationMore,
+  notificationOrigin,
+  notificationsBackHref,
+  targetHref,
+  timeLabel,
+} from "./notifications.ts";
 
 test("갈 곳 경로 — 근무스케줄은 그 달 · 그 날, TO-DO 는 근무 탭 TO-DO, 없으면 null", () => {
   assert.equal(
@@ -17,6 +26,33 @@ test("갈 곳 경로 — 근무스케줄은 그 달 · 그 날, TO-DO 는 근무
   assert.equal(targetHref(null), null);
   // 근무스케줄인데 근무일이 없으면 갈 수 없다
   assert.equal(targetHref({ type: "WORK_SCHEDULE", staffMemberId: 7 }), null);
+});
+
+test("알림함에서 펼친 분량을 연 화면에 싣고, 뒤로 가기가 같은 분량으로 돌아온다(LST-04, WHALEERP-781)", () => {
+  assert.equal(targetHref({ type: "PAYSLIP", payslipId: 9 }, 2), "/pay/9?from=notifications&more=2");
+  assert.equal(targetHref({ type: "CONTRACT", staffMemberId: 7, contractId: 4 }, 3), "/contracts/4?from=notifications&more=3");
+  assert.equal(targetHref({ type: "TODO", staffMemberId: 7, todoId: 3 }, 2), "/work?tab=todo&from=notifications&more=2");
+  // 1이면 싣지 않는다
+  assert.equal(targetHref({ type: "PAYSLIP", payslipId: 9 }, 1), "/pay/9?from=notifications");
+  // 분량은 1 ~ 10, 숫자가 아니면 1
+  assert.equal(notificationMore("4"), 4);
+  assert.equal(notificationMore("0"), 1);
+  assert.equal(notificationMore("11"), 10);
+  assert.equal(notificationMore("2.5"), 1);
+  assert.equal(notificationMore(undefined), 1);
+  for (const odd of ["", " 3 ", "1e1", "0x3", "-2"]) assert.equal(notificationMore(odd), 1, odd);
+  assert.equal(notificationMore(["3"]), 1);
+  assert.equal(notificationsBackHref(1), "/notifications");
+  assert.equal(notificationsBackHref(4), "/notifications?more=4");
+  // 출처 읽기 · 잇기
+  assert.equal(notificationOrigin("notifications", "3"), 3);
+  assert.equal(notificationOrigin("sites", "3"), null);
+  const keep = new URLSearchParams({ store: "10" });
+  keepNotificationOrigin(keep, 3);
+  assert.equal(String(keep), "store=10&from=notifications&more=3");
+  const none = new URLSearchParams();
+  keepNotificationOrigin(none, null);
+  assert.equal(String(none), "");
 });
 
 test("받은 시각 — 방금 · n분 전 · n시간 전 · 어제 HH:MM · n일 전 (한국 날짜 기준)", () => {

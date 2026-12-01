@@ -10,17 +10,47 @@ const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
-/** 알림을 눌러 열 경로. api 가 정한 갈 곳(무엇을 열지)을 이 앱의 경로로 바꾼다. 없으면 null — 「열 수 없습니다」 */
-export function targetHref(target: NotificationTarget | null | undefined): string | null {
+/** 알림함이 한 번에 받는 건수와 「더 보기」로 늘릴 수 있는 최대 횟수 — api 최대(200)까지(14일치라 그보다 많을 일은 드물다) */
+export const NOTIFICATION_PAGE_SIZE = 20;
+export const NOTIFICATION_MAX_PAGES = 10;
+
+/** 주소의 「더 보기」 횟수(?more=). 1 ~ NOTIFICATION_MAX_PAGES 밖이나 숫자가 아니면 1 — 알림함 · 알림이 연 상세가 같은 범위로 본다(WHALEERP-781) */
+export function notificationMore(raw: unknown): number {
+  if (typeof raw !== "string" || !/^\d{1,3}$/.test(raw)) return 1;
+  return Math.min(Math.max(Number(raw), 1), NOTIFICATION_MAX_PAGES);
+}
+
+/** 알림이 연 화면이 주소에 싣는 출처 — `from=notifications`(펼친 분량이 1보다 크면 `&more=N`). 뒤로 가기가 보던 분량의 알림함으로 간다(LST-04) */
+export const fromNotificationsQuery = (more: number) => `from=notifications${more > 1 ? `&more=${more}` : ""}`;
+
+/** 주소의 출처 값을 읽는다 — 알림에서 왔으면 펼친 분량(1 이상), 아니면 null. 알림이 연 화면들이 같은 규칙으로 본다(WHALEERP-781) */
+export const notificationOrigin = (from: unknown, more: unknown): number | null => (from === "notifications" ? notificationMore(more) : null);
+
+/** 알림에서 왔으면(origin 이 null 아님) 이어 줄 주소 값에 from · more 를 넣는다 */
+export function keepNotificationOrigin(keep: URLSearchParams, origin: number | null): void {
+  if (origin === null) return;
+  keep.set("from", "notifications");
+  if (origin > 1) keep.set("more", String(origin));
+}
+
+/** 알림이 연 화면의 뒤로 주소 — 보던 분량의 알림함(LST-04, WHALEERP-781) */
+export const notificationsBackHref = (more: number) => (more > 1 ? `/notifications?more=${more}` : "/notifications");
+
+/**
+ * 알림을 눌러 열 경로. api 가 정한 갈 곳(무엇을 열지)을 이 앱의 경로로 바꾼다. 없으면 null — 「열 수 없습니다」.
+ * [more] 는 알림함에서 펼친 분량 — 연 화면의 뒤로 가기가 그 분량으로 돌아오게 함께 싣는다(LST-04, WHALEERP-781).
+ */
+export function targetHref(target: NotificationTarget | null | undefined, more = 1): string | null {
   if (!target) return null;
+  const from = fromNotificationsQuery(more);
   if (target.type === "WORK_SCHEDULE")
-    return target.workDate ? `/work?tab=schedule&month=${target.workDate.slice(0, 7)}&day=${target.workDate}&from=notifications` : null;
-  if (target.type === "TODO") return "/work?tab=todo&from=notifications";
+    return target.workDate ? `/work?tab=schedule&month=${target.workDate.slice(0, 7)}&day=${target.workDate}&${from}` : null;
+  if (target.type === "TODO") return `/work?tab=todo&${from}`;
   // 상세(급여명세서 · 근로계약서)는 ?from=notifications 를 붙여 뒤로 가기가 알림 목록으로 오게 한다(2026-11-24 사용자 지정).
   // 근무 탭(근무스케줄 · TO-DO)도 알림에서 왔으면 뒤로 가기를 두어 알림 목록으로 돌아간다(탭 · 달을 바꿔도 이어진다)
-  if (target.type === "PAYSLIP") return target.payslipId ? `/pay/${target.payslipId}?from=notifications` : null;
+  if (target.type === "PAYSLIP") return target.payslipId ? `/pay/${target.payslipId}?${from}` : null;
   // 근로계약서는 계약 상세로 — 서명을 마친 계약도 연다(api 는 직원 앱이 여는 내 계약(서명 대기 이후)이면 갈 곳을 준다, WHALEERP-741)
-  if (target.type === "CONTRACT") return target.contractId ? `/contracts/${target.contractId}?from=notifications` : null;
+  if (target.type === "CONTRACT") return target.contractId ? `/contracts/${target.contractId}?${from}` : null;
   return null;
 }
 

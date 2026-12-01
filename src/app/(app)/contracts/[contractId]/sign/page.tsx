@@ -5,6 +5,7 @@ import { isSentAt } from "@/lib/contract-actions";
 import { bodyMissing, parseId } from "@/lib/contract-rules";
 import { getContract } from "@/lib/contracts";
 import { getEnumOrEmpty, labelOf } from "@/lib/enums";
+import { keepNotificationOrigin, notificationOrigin } from "@/lib/notifications";
 import { requireSession } from "@/lib/session";
 import { ContractFrame } from "../../_components/parts";
 import { signContractAction } from "../actions";
@@ -23,10 +24,11 @@ export default async function SignContractPage({ params, searchParams }: PagePro
   if (!c) notFound();
   // 소속 근무지에서 왔으면(`?store=`) 상세 · 완료 화면에도 이어 준다 — 뒤로 가기가 그 근무지 상세 · 목록으로 간다
   const storeId = parseId(query.store);
-  // 알림에서 연 상세에서 왔으면(?from=notifications) 상세로 돌아가서도 뒤로 가기가 알림 목록으로 가게 이어 준다
+  // 알림에서 연 상세에서 왔으면(?from=notifications) 상세로 돌아가서도 뒤로 가기가 보던 분량의 알림함으로 가게 이어 준다(WHALEERP-781)
+  const origin = notificationOrigin(query.from, query.more);
   const keep = new URLSearchParams();
   if (storeId !== null) keep.set("store", String(storeId));
-  if (query.from === "notifications") keep.set("from", "notifications");
+  keepNotificationOrigin(keep, origin);
   const detailHref = `/contracts/${c.contractId}${keep.size > 0 ? `?${keep}` : ""}`;
   const seen = query.sentAt;
   // 본문(조항)을 받지 못한 계약은 상세가 서명 버튼을 열지 않는다 — 앞서 받은 서명 링크로 와도 같다(bodyMissing)
@@ -56,7 +58,7 @@ export default async function SignContractPage({ params, searchParams }: PagePro
   const employmentType = c.employmentType && labelOf(await getEnumOrEmpty("EmploymentType"), c.employmentType);
   return (
     <SignForm
-      action={signContractAction.bind(null, c.contractId, storeId, seen, query.from === "notifications")}
+      action={signContractAction.bind(null, c.contractId, storeId, seen, origin)}
       header={header}
       title={[c.employer.storeName, employmentType].filter(Boolean).join(" · ")}
       signerName={c.account.name}

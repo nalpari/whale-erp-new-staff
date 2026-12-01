@@ -13,11 +13,14 @@ export function NotificationList({
   items,
   unreadCount,
   now,
+  more,
   moreHref,
 }: {
   items: MyNotification[];
   unreadCount: number;
   now: string;
+  /** 지금 펼친 「더 보기」 분량 — 연 화면의 뒤로 가기가 이 분량으로 돌아오게 넘긴다(LST-04) */
+  more: number;
   moreHref: string | null;
 }) {
   const [pending, startTransition] = useTransition();
@@ -81,7 +84,7 @@ export function NotificationList({
             <button
               type="button"
               disabled={pending}
-              onClick={() => run(() => openNotificationAction(n.id))}
+              onClick={() => run(() => openNotificationAction(n.id, more))}
               className={`flex min-w-0 flex-1 flex-col gap-[2px] py-[14px] pr-[14px] text-left ${n.isRead ? "opacity-60" : ""}`}
             >
               <span className="text-[15px] font-semibold text-staff-text">
