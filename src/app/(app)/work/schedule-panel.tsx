@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { slideMonthIn, useMonthSwipe } from "@/components/common/month-swipe";
 import { WorkTimeBar } from "@/components/common";
-import { fromNotificationsQuery, notificationOrigin } from "@/lib/notifications";
+import { fromNotificationsQuery, notificationOrigin, singleParam } from "@/lib/notifications";
 import {
   badgeOf,
   barOf,
@@ -45,7 +45,7 @@ export function SchedulePanel({
   const router = useRouter();
   // 알림에서 왔으면 달을 넘겨도 뒤로 가기(알림 목록)가 이어지게 from · more 를 남긴다(WHALEERP-781)
   const params = useSearchParams();
-  const origin = notificationOrigin(params.get("from"), params.get("more"));
+  const origin = notificationOrigin(singleParam(params, "from"), singleParam(params, "more"));
   const from = origin === null ? "" : `&${fromNotificationsQuery(origin)}`;
   // 달이 바뀌면(이 컴포넌트는 key={month} 로 다시 그린다) 처음 고른 날도 다시 정한다.
   const [picked, setPicked] = useState(() => day ?? initialDay(month, today, items));

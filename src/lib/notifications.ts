@@ -23,6 +23,15 @@ export function notificationMore(raw: unknown): number {
 /** 알림이 연 화면이 주소에 싣는 출처 — `from=notifications`(펼친 분량이 1보다 크면 `&more=N`). 뒤로 가기가 보던 분량의 알림함으로 간다(LST-04) */
 export const fromNotificationsQuery = (more: number) => `from=notifications${more > 1 ? `&more=${more}` : ""}`;
 
+/**
+ * 클라이언트 주소(URLSearchParams)의 값 하나 — 같은 키가 여럿이면 없는 것으로 본다. 서버 화면의 searchParams 는 같은 키가 여럿이면 배열이라
+ * notificationMore 가 기본값으로 보므로, 클라이언트도 같게 읽는다(PR #108 리뷰)
+ */
+export const singleParam = (params: Pick<URLSearchParams, "getAll">, name: string): string | undefined => {
+  const all = params.getAll(name);
+  return all.length === 1 ? all[0] : undefined;
+};
+
 /** 주소의 출처 값을 읽는다 — 알림에서 왔으면 펼친 분량(1 이상), 아니면 null. 알림이 연 화면들이 같은 규칙으로 본다(WHALEERP-781) */
 export const notificationOrigin = (from: unknown, more: unknown): number | null => (from === "notifications" ? notificationMore(more) : null);
 

@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { SegmentedControl, segmentTabId } from "@/components/common";
-import { fromNotificationsQuery, notificationOrigin } from "@/lib/notifications";
+import { fromNotificationsQuery, notificationOrigin, singleParam } from "@/lib/notifications";
 
 export type WorkTab = "schedule" | "todo";
 
@@ -15,7 +15,7 @@ export function WorkTabs({ tab, children }: { tab: WorkTab; children: ReactNode 
   const router = useRouter();
   // 알림에서 왔으면 탭을 바꿔도 뒤로 가기(알림 목록)가 이어지게 from · more 를 남긴다(WHALEERP-781)
   const params = useSearchParams();
-  const origin = notificationOrigin(params.get("from"), params.get("more"));
+  const origin = notificationOrigin(singleParam(params, "from"), singleParam(params, "more"));
   const from = origin === null ? "" : `&${fromNotificationsQuery(origin)}`;
   return (
     <>

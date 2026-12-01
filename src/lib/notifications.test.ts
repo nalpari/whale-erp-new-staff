@@ -8,6 +8,7 @@ import {
   notificationMore,
   notificationOrigin,
   notificationsBackHref,
+  singleParam,
   targetHref,
   timeLabel,
 } from "./notifications.ts";
@@ -50,6 +51,9 @@ test("알림함에서 펼친 분량을 연 화면에 싣고, 뒤로 가기가 �
   const keep = new URLSearchParams({ store: "10" });
   keepNotificationOrigin(keep, 3);
   assert.equal(String(keep), "store=10&from=notifications&more=3");
+  // 클라이언트 주소에서 같은 키가 여럿이면 없는 것 — 서버(배열 → 기본값)와 같게
+  assert.equal(notificationOrigin(singleParam(new URLSearchParams("from=notifications&more=3&more=5"), "from"), singleParam(new URLSearchParams("from=notifications&more=3&more=5"), "more")), 1);
+  assert.equal(singleParam(new URLSearchParams("more=3"), "more"), "3");
   const none = new URLSearchParams();
   keepNotificationOrigin(none, null);
   assert.equal(String(none), "");
