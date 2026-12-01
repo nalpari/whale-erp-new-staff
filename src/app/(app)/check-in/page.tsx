@@ -31,7 +31,7 @@ export default async function CheckInPage() {
   const block = attendance?.checkInBlock;
   const signWaiting =
     attendance && block?.reason === "CONTRACT_PENDING_SIGNATURE"
-      ? checkInSignWaitingOf(await contractsOrNull(), new Date(), attendance.store.storeId, block.contractId)
+      ? checkInSignWaitingOf(await contractsOrNull(), new Date(), attendance.store.storeId, block.contractId, current.staffMemberId)
       : null;
   // 「다시 켜면」 안내의 일시 중지 시각(데모 check-in paused) — 출퇴근 api 에 없어 일시 중지일 때만 내 정보에서 받는다. 못 받으면 그 줄만 뺀다
   const pausedAt =

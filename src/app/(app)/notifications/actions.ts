@@ -46,7 +46,8 @@ export async function openNotificationAction(id: number, more?: number): Promise
   } catch (error) {
     return failure("notification-open", error, "이 알림은 더 이상 볼 수 없습니다");
   }
-  const href = targetHref(item.target, notificationMore(String(more ?? 1)));
+  // 서버 액션은 누구나 부를 수 있어 숫자일 때만 읽고, 아니면 기본 분량이다(PR #108 리뷰)
+  const href = targetHref(item.target, typeof more === "number" ? notificationMore(String(more)) : 1);
   if (!href || !item.target) {
     refresh();
     return { unavailable: true };

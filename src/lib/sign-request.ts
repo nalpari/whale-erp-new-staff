@@ -113,10 +113,12 @@ export function checkInSignWaitingOf(
   now: Date,
   storeId: number,
   blockedContractId: number | null,
+  /** 지금 소속(직원 레코드). 주면 그 레코드의 계약만 센다 — 같은 근무지에 재입사했을 때 옛 레코드에 남은 계약이 섞이지 않게(api 판정도 레코드 단위) */
+  staffMemberId?: number,
 ): CheckInSignWaiting {
   const blocked = blockedContractHref(storeId, blockedContractId);
   if (!items) return { href: blocked, count: null, left: null, urgent: false };
-  const here = items.filter((c) => c.storeId === storeId);
+  const here = items.filter((c) => c.storeId === storeId && (staffMemberId === undefined || c.staffMemberId === staffMemberId));
   const cards = signWaitingCards(here, now);
   const corrections = here.filter((c) => c.status === "CORRECTION_REQUESTED" && c.contractMethod !== "PAPER");
   const count = cards.length + corrections.length;

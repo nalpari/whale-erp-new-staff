@@ -129,6 +129,13 @@ test("checkInSignWaitingOf 는 직원 수정 요청 계약도 출근 시트 건�
   });
   // 서명 대기와 함께면 둘을 세고 목록으로, 기한 줄은 서명 대기의 것
   assert.deepEqual(checkInSignWaitingOf([item(1), correction(3)], NOW, 10, 1), { href: "/contracts?store=10", count: 2, left: "남은 기한 22일", urgent: false });
+  // 지금 소속을 주면 같은 근무지의 옛 레코드(재입사 전) 계약은 세지 않는다(PR #108 리뷰)
+  assert.deepEqual(checkInSignWaitingOf([item(1), correction(3, { staffMemberId: 4 })], NOW, 10, 1, 5), {
+    href: "/contracts/1?store=10",
+    count: 1,
+    left: "남은 기한 22일",
+    urgent: false,
+  });
   // 다른 근무지 · 종이 계약의 수정 요청은 세지 않는다
   assert.deepEqual(checkInSignWaitingOf([correction(4, { storeId: 20 }), correction(5, { contractMethod: "PAPER" })], NOW, 10, null), {
     href: "/contracts?store=10",
