@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ApiError, NetworkError, logUnexpected, request, type Schemas } from "@/lib/api";
 import { parseId } from "@/lib/contract-rules";
 import { withNext } from "@/lib/login-return";
+import { keepNotificationOrigin, notificationOrigin } from "@/lib/notifications";
 import { EXPIRED_LOGIN_PATH, getSession } from "@/lib/session";
 
 // 근로계약서 파일 받기(WHALEERP-146 — 종이 계약 날인본 · 임금계약서). api GET /me/contracts/:id/documents/:docId/download-url 이
@@ -20,10 +21,10 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/contracts/[contr
   // 소속 근무지 목록에서 왔으면 상세의 뒤로 가기가 그 목록으로 가도록 ?store= 를 이어 준다
   const storeId = parseId(req.nextUrl.searchParams.get("store") ?? undefined);
   if (contractId === null) redirect("/contracts");
-  // 알림에서 연 상세였으면(?from=notifications) 돌아가서도 뒤로 가기가 알림 목록으로 가게 이어 준다
+  // 알림에서 연 상세였으면(?from=notifications) 돌아가서도 뒤로 가기가 보던 분량의 알림함으로 가게 from · more 를 이어 준다(WHALEERP-781)
   const keep = new URLSearchParams();
   if (storeId !== null) keep.set("store", String(storeId));
-  if (req.nextUrl.searchParams.get("from") === "notifications") keep.set("from", "notifications");
+  keepNotificationOrigin(keep, notificationOrigin(req.nextUrl.searchParams.get("from"), req.nextUrl.searchParams.get("more")));
   const back = `/contracts/${contractId}${keep.size > 0 ? `?${keep}` : ""}`;
   const fail = (reason: Failure) => redirect(`${back}${back.includes("?") ? "&" : "?"}download=${reason}`);
 

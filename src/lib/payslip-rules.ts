@@ -1,3 +1,4 @@
+import { fromNotificationsQuery, notificationMore, notificationsBackHref } from "./notifications.ts";
 import type { PayslipDetail, PayslipItem, PayslipLog } from "./payslips";
 
 // 급여명세서 화면 규칙과 문구. 상태 없는 순수 함수만 둔다 — 가져오기는 payslips.ts 다.
@@ -48,8 +49,6 @@ export function isItemShown(
 const byTime = (a: PayslipLog, b: PayslipLog) => Date.parse(a.changedAt) - Date.parse(b.changedAt);
 const sends = (logs: readonly PayslipLog[]) => logs.filter((l) => l.logType === "SEND").sort(byTime);
 
-export const isResent = (logs: readonly PayslipLog[]) => sends(logs).length > 1;
-
 const parts = (iso: string, options: Intl.DateTimeFormatOptions) =>
   Object.fromEntries(
     new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, hourCycle: "h23", ...options })
@@ -71,16 +70,15 @@ export function sentDateLabel(iso: string): string {
 
 /**
  * 처리 내역(PAY-1 · PAY-20): 발송 · 확정 취소만 보인다(api 가 이 둘만 준다). 발송이 여럿이면 가장 최근 발송 한 줄만
- * 「다시 발송」으로 보이고 앞의 발송은 보이지 않는다 — 「재발송」 줄을 따로 두지 않는다. 확정 취소는 모두 「정정을 위해 확정 취소」로
+ * 「발송」으로 보이고 앞의 발송은 보이지 않는다(다시 보낸 것을 드러내지 않는다, WHALEERP-778) — 「재발송」 줄을 따로 두지 않는다. 확정 취소는 모두 「정정을 위해 확정 취소」로
  * 보인다. 관리자 이름은 적지 않는다. 최근 것이 위.
  */
 export function historyEntries(logs: readonly PayslipLog[]): { at: string; label: string }[] {
   const latestSend = sends(logs).at(-1);
-  const sendLabel = isResent(logs) ? "다시 발송" : "발송";
   return [...logs]
     .sort(byTime)
     .filter((l) => l.logType === "CANCEL_CONFIRMATION" || l === latestSend)
-    .map((l) => ({ at: formatHistoryTime(l.changedAt), label: l.logType === "SEND" ? sendLabel : "정정을 위해 확정 취소" }))
+    .map((l) => ({ at: formatHistoryTime(l.changedAt), label: l.logType === "SEND" ? "발송" : "정정을 위해 확정 취소" }))
     .reverse();
 }
 
@@ -165,20 +163,45 @@ export function payslipDownloadAlert(value: unknown): string | null {
   return typeof value === "string" && Object.hasOwn(PAYSLIP_DOWNLOAD_ALERT, value) ? PAYSLIP_DOWNLOAD_ALERT[value as PayslipDownloadFailure] : null;
 }
 
+const isStoreParam = (v: string | null | undefined): v is string => typeof v === "string" && /^\d{1,10}$/.test(v);
+const isYearParam = (v: string | null | undefined): v is string => typeof v === "string" && /^\d{4}$/.test(v);
+
 /**
- * 명세서 상세로 돌아갈 때 이어 줄 주소 값(어디서 왔는지). 상세의 뒤로 가기가 알림 목록 · 소속 근무지 목록으로 가는 데 쓴다.
- * 정한 값만 남긴다 — from=notifications, 또는 from=sites 와 숫자 store.
+ * 명세서 상세로 돌아갈 때 이어 줄 주소 값(어디서 왔는지 · 보던 목록 조건). 상세의 뒤로 가기가 알림 목록 · 소속 근무지 목록 · 거른 급여 목록으로
+ * 가는 데 쓴다(LST-04). 정한 값만 남긴다 — from=notifications(와 펼친 분량 more), from=sites 와 숫자 store, 출처가 없으면 급여 탭의
+ * 연도(숫자 4자리) · 근무지(숫자) 필터(WHALEERP-781).
  */
 export function payslipKeepQuery(get: (name: string) => string | null | undefined): string {
-  const keep = new URLSearchParams();
   const from = get("from");
   const store = get("store");
-  if (from === "notifications") keep.set("from", "notifications");
-  else if (from === "sites" && typeof store === "string" && /^\d{1,10}$/.test(store)) {
-    keep.set("from", "sites");
-    keep.set("store", store);
+  if (from === "notifications") return `?${fromNotificationsQuery(notificationMore(get("more")))}`;
+  const keep = new URLSearchParams();
+  if (from === "sites") {
+    if (isStoreParam(store)) {
+      keep.set("from", "sites");
+      keep.set("store", store);
+    }
+  } else if (from === null || from === undefined) {
+    // 출처가 없을 때만 연도 · 근무지를 잇는다 — 정한 적 없는 출처(직접 고친 주소)면 아무것도 잇지 않아 뒤로 가기가 기본 목록으로 간다
+    const year = get("year");
+    if (isYearParam(year)) keep.set("year", year);
+    if (isStoreParam(store)) keep.set("store", store);
   }
   return keep.size > 0 ? `?${keep}` : "";
+}
+
+/** 명세서 상세의 뒤로 주소 — 알림함(보던 분량) · 내 근무지의 그 근무지 목록 · 보던 연도 · 근무지의 급여 목록(LST-04, WHALEERP-781) */
+export function payslipBackHref(get: (name: string) => string | null | undefined): string {
+  const from = get("from");
+  if (from === "notifications") return notificationsBackHref(notificationMore(get("more")));
+  return `/pay${payslipKeepQuery(get)}`;
+}
+
+/** 급여 탭 목록에서 상세로 갈 주소 — 지금 연도 · 고른 근무지를 실어 상세의 뒤로 가기가 같은 목록으로 온다(LST-04, WHALEERP-781) */
+export function payslipDetailHref(payslipId: number, filter: { storeId?: number; year: number }): string {
+  const q = new URLSearchParams({ year: String(filter.year) });
+  if (filter.storeId !== undefined) q.set("store", String(filter.storeId));
+  return `/pay/${payslipId}?${q}`;
 }
 
 /**

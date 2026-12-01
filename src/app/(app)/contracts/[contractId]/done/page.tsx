@@ -5,6 +5,7 @@ import { parseId, periodText } from "@/lib/contract-rules";
 import { getContract } from "@/lib/contracts";
 import { getEnumOrEmpty, labelOf } from "@/lib/enums";
 import { getMyMemberships } from "@/lib/my-profile";
+import { keepNotificationOrigin, notificationOrigin } from "@/lib/notifications";
 import { kstDateLabel, kstDateTimeLabel } from "@/lib/profile";
 import { requireSession } from "@/lib/session";
 import { ChangedToast } from "../../../me/changed-toast";
@@ -41,10 +42,10 @@ export default async function ContractDonePage({ params, searchParams }: PagePro
   const c = contractId === null ? null : await getContract(contractId);
   if (!c) notFound();
   const storeId = parseId(query.store);
-  // 알림에서 연 계약이면(?from=notifications) 완료 화면 · 상세로 돌아가서도 뒤로 가기가 알림 목록으로 가게 이어 준다
+  // 알림에서 연 계약이면(?from=notifications) 완료 화면 · 상세로 돌아가서도 뒤로 가기가 보던 분량의 알림함으로 가게 이어 준다(WHALEERP-781)
   const keep = new URLSearchParams();
   if (storeId !== null) keep.set("store", String(storeId));
-  if (query.from === "notifications") keep.set("from", "notifications");
+  keepNotificationOrigin(keep, notificationOrigin(query.from, query.more));
   const storeQuery = keep.size > 0 ? `?${keep}` : "";
   const detailHref = `/contracts/${c.contractId}${storeQuery}`;
   const done = query.done;

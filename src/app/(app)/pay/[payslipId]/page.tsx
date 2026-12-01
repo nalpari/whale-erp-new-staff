@@ -10,6 +10,7 @@ import {
   monthLabel,
   parsePayslipId,
   payslipDownloadAlert,
+  payslipBackHref,
   payslipKeepQuery,
   periodLabel,
 } from "@/lib/payslip-rules";
@@ -32,11 +33,10 @@ export const metadata: Metadata = { title: "급여명세서 · Whale ERP" };
 // (2026-10-21 사용자 결정, 고치는 중인 값을 보이지 않게).
 export default async function PayslipPage({ params, searchParams }: PageProps<"/pay/[payslipId]">) {
   await requireSession();
-  // 내 근무지 › 급여명세서(?from=sites&store=)에서 왔으면 그 목록으로 돌아간다. 숫자가 아니면 급여 탭으로.
+  // 뒤로 가기: 알림에서 열었으면(?from=notifications) 보던 분량의 알림함(2026-11-24 사용자 지정), 내 근무지 › 급여명세서(?from=sites&store=)면
+  // 그 목록, 급여 탭이면 보던 연도 · 근무지의 목록(LST-04, WHALEERP-781). 값이 잘못됐으면 기본 목록.
   const raw = await searchParams;
-  const store = typeof raw.store === "string" && /^\d{1,10}$/.test(raw.store) ? raw.store : null;
-  // 알림에서 열었으면(?from=notifications) 알림 목록으로 돌아간다(2026-11-24 사용자 지정)
-  const backHref = raw.from === "notifications" ? "/notifications" : raw.from === "sites" && store ? `/pay?from=sites&store=${store}` : "/pay";
+  const backHref = payslipBackHref((name) => (typeof raw[name] === "string" ? raw[name] : null));
   const payslipId = parsePayslipId((await params).payslipId);
   const payslip = payslipId === null ? null : await getPayslip(payslipId);
   if (!payslip) {

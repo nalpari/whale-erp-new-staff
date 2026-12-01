@@ -10,6 +10,8 @@ import {
   parsePayslipId,
   payslipDownloadAlert,
   payslipDownloadFailure,
+  payslipBackHref,
+  payslipDetailHref,
   payslipFailurePath,
   payslipKeepQuery,
   receivedMonthLabel,
@@ -19,14 +21,14 @@ import type { PayslipItem, PayslipLog } from "./payslips.ts";
 
 const log = (payslipLogId: number, logType: PayslipLog["logType"], changedAt: string): PayslipLog => ({ payslipLogId, logType, changedAt });
 
-test("처리 내역은 가장 최근 발송 한 줄(「다시 발송」)과 확정 취소만 — 「재발송」 줄을 따로 두지 않는다(PAY-20)", () => {
+test("처리 내역은 가장 최근 발송 한 줄(「발송」)과 확정 취소만 — 「재발송」 줄을 따로 두지 않는다(PAY-20)", () => {
   const logs = [
     log(1, "SEND", "2026-08-03T00:12:00Z"),
     log(2, "CANCEL_CONFIRMATION", "2026-08-19T08:40:00Z"),
     log(3, "SEND", "2026-08-20T01:05:00Z"),
   ];
   assert.deepEqual(historyEntries(logs), [
-    { at: "8월 20일 10:05", label: "다시 발송" },
+    { at: "8월 20일 10:05", label: "발송" },
     { at: "8월 19일 17:40", label: "정정을 위해 확정 취소" },
   ]);
 });
@@ -133,6 +135,26 @@ test("상세로 돌아갈 때 이어 줄 주소 값은 from=notifications 또는
   assert.equal(payslipKeepQuery(get({ from: "sites", store: "x" })), "");
   assert.equal(payslipKeepQuery(get({ from: "evil", store: "12" })), "");
   assert.equal(payslipKeepQuery(get({})), "");
+});
+
+test("급여 탭에서 연 상세는 보던 연도 · 근무지를, 알림에서 연 상세는 펼친 분량을 이어 뒤로 가기가 같은 목록으로 간다(LST-04, WHALEERP-781)", () => {
+  const get = (q: Record<string, string>) => (name: string) => q[name] ?? null;
+  assert.equal(payslipKeepQuery(get({ year: "2025", store: "3" })), "?year=2025&store=3");
+  assert.equal(payslipKeepQuery(get({ year: "20x5" })), "");
+  assert.equal(payslipKeepQuery(get({ year: "2025", store: "x" })), "?year=2025");
+  // 출처가 있으면 출처 규칙이 앞선다 — 알림에서 왔으면 연도는 버리고 분량만
+  assert.equal(payslipKeepQuery(get({ from: "notifications", year: "2025" })), "?from=notifications");
+  assert.equal(payslipKeepQuery(get({ from: "notifications", more: "3" })), "?from=notifications&more=3");
+  assert.equal(payslipKeepQuery(get({ from: "notifications", more: "99" })), "?from=notifications&more=10");
+  // 뒤로 주소
+  assert.equal(payslipBackHref(get({ year: "2025", store: "3" })), "/pay?year=2025&store=3");
+  assert.equal(payslipBackHref(get({})), "/pay");
+  assert.equal(payslipBackHref(get({ from: "notifications", more: "2" })), "/notifications?more=2");
+  assert.equal(payslipBackHref(get({ from: "notifications", more: "abc" })), "/notifications");
+  assert.equal(payslipBackHref(get({ from: "sites", store: "7" })), "/pay?from=sites&store=7");
+  // 목록 → 상세 주소
+  assert.equal(payslipDetailHref(12, { year: 2025 }), "/pay/12?year=2025");
+  assert.equal(payslipDetailHref(12, { year: 2025, storeId: 3 }), "/pay/12?year=2025&store=3");
 });
 
 test("받기 실패 주소는 앱이 알아보는 /pay/<id>?download= 모양이고 이어 줄 값 뒤에 붙는다", () => {

@@ -22,6 +22,7 @@ import {
 import { mismatchText } from "@/lib/contract-actions";
 import { getContract } from "@/lib/contracts";
 import { getEnumOrEmpty, labelOf } from "@/lib/enums";
+import { keepNotificationOrigin, notificationOrigin, notificationsBackHref } from "@/lib/notifications";
 import { dateLabel, kstDateLabel } from "@/lib/profile";
 import { requireSession } from "@/lib/session";
 import { ChangedToast } from "../../me/changed-toast";
@@ -76,13 +77,13 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
   // 소속 근무지에서 그 근무지 목록으로 왔으면 같은 목록으로 돌아간다
   const storeId = parseId(query.store);
   const storeQuery = storeId === null ? "" : `?store=${storeId}`;
-  // 알림에서 열었으면(?from=notifications) 알림 목록으로 돌아간다(2026-11-24 사용자 지정). 받기 실패 · 서명 화면에서 돌아오기 ·
-  // 수정 요청 뒤 상세로 돌아와도 이어지게, 상세로 돌아오는 주소에는 store 와 함께 from 도 싣는다(리뷰)
-  const fromNotifications = query.from === "notifications";
-  const backHref = fromNotifications ? "/notifications" : `/contracts${storeQuery}`;
+  // 알림에서 열었으면(?from=notifications) 보던 분량(?more=)의 알림함으로 돌아간다(2026-11-24 사용자 지정, LST-04 · WHALEERP-781). 받기 실패 ·
+  // 서명 화면에서 돌아오기 · 수정 요청 뒤 상세로 돌아와도 이어지게, 상세로 돌아오는 주소에는 store 와 함께 from · more 도 싣는다(리뷰)
+  const origin = notificationOrigin(query.from, query.more);
+  const backHref = origin !== null ? notificationsBackHref(origin) : `/contracts${storeQuery}`;
   const keepParams = new URLSearchParams();
   if (storeId !== null) keepParams.set("store", String(storeId));
-  if (fromNotifications) keepParams.set("from", "notifications");
+  keepNotificationOrigin(keepParams, origin);
   const keepQuery = keepParams.size > 0 ? `?${keepParams}` : "";
   // 받기가 실패해 돌아왔다. 주소에서 오는 값이라 정한 키만 받고(프로토타입 이름 막기), 안내를 띄운 뒤 주소의 `?download=` 는 지운다.
   const downloadAlert =
@@ -325,8 +326,8 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
         <ContractDecision
           signHref={`/contracts/${c.contractId}/sign?${keepParams.size > 0 ? `${keepParams}&` : ""}sentAt=${encodeURIComponent(c.sentAt)}`}
           signable={c.signable}
-          rejectAction={rejectContractAction.bind(null, c.contractId, storeId, fromNotifications)}
-          correctionAction={requestContractCorrectionAction.bind(null, c.contractId, storeId, fromNotifications)}
+          rejectAction={rejectContractAction.bind(null, c.contractId, storeId, origin)}
+          correctionAction={requestContractCorrectionAction.bind(null, c.contractId, storeId, origin)}
         />
       )}
       {query.done !== undefined && (
