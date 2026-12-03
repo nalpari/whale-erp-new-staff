@@ -7,12 +7,13 @@ import { MaskIcon, SubLine } from "@/components/common";
  * 화면 틀: 머리줄 · 본문(데모 body detail — 좌우 22 · 위 22 · 사이 20). 데모 근로계약 화면에는 하단 메뉴가 없다.
  * white 면 처리 완료 화면처럼 본문 바탕도 흰색 — 출퇴근 근무 중 · 퇴근 완료 화면과 같다(2026-11-25 사용자 지정).
  */
-export function ContractFrame({ header, children, white = false }: { header: ReactNode; children: ReactNode; white?: boolean }) {
+export function ContractFrame({ header, children, white = false, dockless = false }: { header: ReactNode; children: ReactNode; white?: boolean; dockless?: boolean }) {
   return (
     <div className={`flex flex-1 flex-col leading-[1.5] ${white ? "bg-white" : ""}`}>
       {header}
       {/* 근로계약서 화면은 머리줄 아래 · 묶음 사이를 모두 12 로 좁혀 같게 둔다(2026-11-20 사용자 지정 — 20 은 흰 바탕에서 띄엄띄엄 보였다) */}
-      <div className="flex flex-1 flex-col gap-[12px] px-[22px] pt-[12px] pb-[24px]">{children}</div>
+      {/* dockless — 아래 버튼 줄(Dock) 없이 버튼을 본문 끝에 두는 화면(서명 · 서명 완료). 맨 아래 여백을 홈 표시줄 자리(safe area)와 24 중 큰 쪽으로(리뷰) */}
+      <div className={`flex flex-1 flex-col gap-[12px] px-[22px] pt-[12px] ${dockless ? "pb-[max(24px,env(safe-area-inset-bottom))]" : "pb-[24px]"}`}>{children}</div>
     </div>
   );
 }
@@ -37,6 +38,25 @@ export function Values({ rows }: { rows: [string, ReactNode | null | undefined][
           <div key={label} className="flex items-start justify-between gap-[12px] py-[9px]">
             <dt className="shrink-0 text-staff-text-sub">{label}</dt>
             <dd className="min-w-0 text-right break-keep">{value}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
+/**
+ * 서명 · 서명 완료 화면의 계약 요약 상자 — 안내 바탕 · radius 12, 이름(72px 흐린 글자) · 값(굵게)을 왼쪽에 맞추고 줄 사이 옅은 선.
+ * 값이 비면 그 줄을 뺀다(2026-12-03 사용자 지정 — 서명 화면 시안, 두 화면이 같은 모양)
+ */
+export function InfoBox({ rows }: { rows: [string, ReactNode | null | undefined][] }) {
+  return (
+    <dl className="flex flex-col divide-y divide-staff-border-light rounded-[12px] bg-staff-info-bg px-[16px] py-[4px] text-[14px]">
+      {rows
+        .filter(([, v]) => v !== null && v !== undefined && v !== "")
+        .map(([label, value]) => (
+          <div key={label} className="flex items-center gap-[12px] py-[11px]">
+            <dt className="w-[72px] shrink-0 text-staff-text-muted">{label}</dt>
+            <dd className="min-w-0 font-semibold break-keep">{value}</dd>
           </div>
         ))}
     </dl>

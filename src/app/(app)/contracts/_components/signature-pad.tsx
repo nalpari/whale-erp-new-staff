@@ -5,7 +5,7 @@ import { EASE_OUT } from "@/components/common/theme";
 import { SIGNATURE_TARGET_BYTES } from "@/lib/contract-actions";
 
 export interface SignaturePadHandle {
-  /** 그린 것을 지운다(「다시 그리기」). */
+  /** 그린 것을 지운다(서명 화면 「서명란」 제목 오른쪽 「지우기」). */
   clear: () => void;
   /** 그린 서명 PNG. 목표 크기(SIGNATURE_TARGET_BYTES)를 넘으면 가로 · 세로를 반씩 줄여 다시 만든다. */
   toPng: () => Promise<Blob>;
