@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { RedirectType, notFound, redirect } from "next/navigation";
-import { Alert, Button, Dock, PageHeader } from "@/components/common";
+import { Alert, Button, PageHeader } from "@/components/common";
 import { isSentAt } from "@/lib/contract-actions";
 import { bodyMissing, parseId, periodText } from "@/lib/contract-rules";
 import { getContract } from "@/lib/contracts";
@@ -33,11 +33,11 @@ export default async function SignContractPage({ params, searchParams }: PagePro
   // 본문(조항)을 받지 못한 계약은 상세가 서명 버튼을 열지 않는다 — 앞서 받은 서명 링크로 와도 같다(bodyMissing)
   if (!c.signable || c.contractMethod === "PAPER" || bodyMissing(c) || !isSentAt(seen)) redirect(detailHref, RedirectType.replace);
 
-  const header = <PageHeader title="근로계약서" backHref={detailHref} />;
+  const header = <PageHeader title="근로계약서 서명" backHref={detailHref} />;
   if (seen !== c.sentAt)
     return (
       <>
-        <ContractFrame header={header}>
+        <ContractFrame header={header} white dockless>
           <Alert tone="warning">
             <p>
               <strong>근로계약서를 다시 받았습니다.</strong>
@@ -45,19 +45,20 @@ export default async function SignContractPage({ params, searchParams }: PagePro
               바뀐 계약서를 확인한 뒤 서명해 주세요.
             </p>
           </Alert>
+          {/* 버튼은 내용 바로 아래 — 서명 화면과 같다(리뷰) */}
+          <div className="flex flex-col gap-[8px] pt-[8px]">
+            <Button href={detailHref} replace>
+              계약서 다시 보기
+            </Button>
+          </div>
         </ContractFrame>
-        <Dock inset={30}>
-          <Button href={detailHref} replace>
-            계약서 다시 보기
-          </Button>
-        </Dock>
       </>
     );
 
   return (
     <SignForm
       action={signContractAction.bind(null, c.contractId, storeId, seen, origin)}
-      header={<PageHeader title="근로계약서 서명" backHref={detailHref} />}
+      header={header}
       storeName={c.employer.storeName}
       period={periodText(c.startDate, c.endDate)}
       signerName={c.account.name}

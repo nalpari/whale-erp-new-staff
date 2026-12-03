@@ -7,7 +7,7 @@ import { getContract } from "@/lib/contracts";
 import { getEnumOrEmpty, labelOf } from "@/lib/enums";
 import { getMyMemberships } from "@/lib/my-profile";
 import { keepNotificationOrigin, notificationOrigin } from "@/lib/notifications";
-import { kstDateLabel, kstDateTimeLabel } from "@/lib/profile";
+import { kstDateTimeLabel } from "@/lib/profile";
 import { requireSession } from "@/lib/session";
 import { ChangedToast } from "../../../me/changed-toast";
 import { ContractFrame, InfoBox, Tiny } from "../../_components/parts";
@@ -35,7 +35,7 @@ function Result({ tone, title, at, verb }: { tone: "done" | "rejected"; title: R
       <h2 className="text-[22px] font-bold">{title}</h2>
       {at && (
         <p className="text-[14px] text-staff-text-sub">
-          {kstDateLabel(at)} {kstDateTimeLabel(at).slice(-5)}에 {verb}
+          {kstDateTimeLabel(at)}에 {verb}
         </p>
       )}
     </div>
@@ -82,7 +82,7 @@ export default async function ContractDonePage({ params, searchParams }: PagePro
   if (c.status === "REJECTED")
     return (
       <>
-        <ContractFrame header={<PageHeader title="근로계약서" backHref={detailHref} />} white>
+        <ContractFrame header={<PageHeader title="근로계약서" backHref={detailHref} />} white dockless>
           <Result tone="rejected" title="근로계약서를 거절했습니다" at={c.processedAt} verb="거절했습니다." />
           <NextBox title="근무지 관리자에게 알렸습니다">관리자가 근로계약서를 다시 보내면 홈에 표시됩니다.</NextBox>
           {/* 버튼은 내용 바로 아래 — 화면 맨 아래 버튼 줄은 내용과 멀리 떨어져 보였다(2026-12-03 사용자 지정, 서명 화면과 같다) */}
@@ -103,7 +103,7 @@ export default async function ContractDonePage({ params, searchParams }: PagePro
   return (
     <>
       {/* 처리 완료 화면은 흰 바탕 · 결과 머리 → 계약 요약(서명 화면과 같은 상자) → 다음에 할 일 → 버튼(2026-12-03 사용자 지정) */}
-      <ContractFrame header={header} white>
+      <ContractFrame header={header} white dockless>
         <Result
           tone="done"
           title={

@@ -50,7 +50,7 @@ export function SignForm({
     });
 
   return (
-    <ContractFrame header={header} white>
+    <ContractFrame header={header} white dockless>
       {/* 어느 계약에 누가 서명하는지 — 서명란보다 먼저 본다. 「근로자」는 계약서 상세의 당사자 이름 「사업주 · 근로자」와 같은 말(전엔 「서명하는 사람」) */}
       <InfoBox
         rows={[
@@ -92,11 +92,13 @@ export function SignForm({
         <div className="flex h-[30px] items-center justify-between">
           <h3 className="text-[15px] font-bold">서명란</h3>
           {!state.stale && (
+            // 보이는 모양은 30px 알약, 누르는 칸은 위아래 7px 씩 넓혀 44px(Switch · DownloadPill 과 같은 방식) — 서명란 바로 위라 잘못 누르면 서명이 지워진다
             <button
               type="button"
+              aria-label="서명 지우기"
               disabled={!drawn || pending}
               onClick={() => pad.current?.clear()}
-              className="inline-flex h-[30px] items-center gap-[4px] rounded-full border border-staff-border bg-white pr-[12px] pl-[10px] text-[13px] font-semibold text-staff-text-sub active:bg-staff-bg disabled:opacity-40"
+              className="relative inline-flex h-[30px] items-center gap-[4px] rounded-full border border-staff-border bg-white pr-[12px] pl-[10px] text-[13px] font-semibold text-staff-text-sub before:absolute before:inset-x-0 before:-inset-y-[7px] before:content-[''] active:bg-staff-bg disabled:opacity-40"
             >
               <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
                 <path d="M3 4.5A5 5 0 1 1 2 7.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -124,6 +126,7 @@ export function SignForm({
               <MaskIcon src="/icons/check.svg" size={18} />
               서명 완료
             </Button>
+            {/* 연결이 끊겨 결과를 모를 때도 이 버튼으로 계약서를 다시 열어 확인한다 — 전엔 같은 곳으로 가는 「계약서 다시 보기」가 하나 더 있었다(리뷰) */}
             {pending ? (
               <Button variant="outline" disabled>
                 계약서로 돌아가기
@@ -131,12 +134,6 @@ export function SignForm({
             ) : (
               <Button variant="outline" href={detailHref} transitionTypes={["nav-back"]}>
                 계약서로 돌아가기
-              </Button>
-            )}
-            {/* 연결이 끊겨 결과를 모를 때 — 다시 누르거나 계약서를 다시 열어 확인한다 */}
-            {state.message && drawn && (
-              <Button variant="ghost" href={detailHref}>
-                계약서 다시 보기
               </Button>
             )}
           </>
