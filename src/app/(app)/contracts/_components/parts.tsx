@@ -43,6 +43,25 @@ export function Values({ rows }: { rows: [string, ReactNode | null | undefined][
   );
 }
 
+/**
+ * 서명 · 서명 완료 화면의 계약 요약 상자 — 안내 바탕 · radius 12, 이름(72px 흐린 글자) · 값(굵게)을 왼쪽에 맞추고 줄 사이 옅은 선.
+ * 값이 비면 그 줄을 뺀다(2026-12-03 사용자 지정 — 서명 화면 시안, 두 화면이 같은 모양)
+ */
+export function InfoBox({ rows }: { rows: [string, ReactNode | null | undefined][] }) {
+  return (
+    <dl className="flex flex-col divide-y divide-staff-border-light rounded-[12px] bg-staff-info-bg px-[16px] py-[4px] text-[14px]">
+      {rows
+        .filter(([, v]) => v !== null && v !== undefined && v !== "")
+        .map(([label, value]) => (
+          <div key={label} className="flex items-center gap-[12px] py-[11px]">
+            <dt className="w-[72px] shrink-0 text-staff-text-muted">{label}</dt>
+            <dd className="min-w-0 font-semibold break-keep">{value}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
 /** 데모 tiny: 화면 아래 작은 안내. */
 export function Tiny({ children }: { children: ReactNode }) {
   return <p className="text-[12px] text-staff-text-muted [&_b]:font-bold [&_b]:text-staff-text-sub">{children}</p>;

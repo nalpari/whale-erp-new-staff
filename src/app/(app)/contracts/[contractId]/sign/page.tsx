@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { RedirectType, notFound, redirect } from "next/navigation";
 import { Alert, Button, Dock, PageHeader } from "@/components/common";
 import { isSentAt } from "@/lib/contract-actions";
-import { bodyMissing, parseId } from "@/lib/contract-rules";
+import { bodyMissing, parseId, periodText } from "@/lib/contract-rules";
 import { getContract } from "@/lib/contracts";
-import { getEnumOrEmpty, labelOf } from "@/lib/enums";
 import { keepNotificationOrigin, notificationOrigin } from "@/lib/notifications";
 import { requireSession } from "@/lib/session";
 import { ContractFrame } from "../../_components/parts";
@@ -55,12 +54,12 @@ export default async function SignContractPage({ params, searchParams }: PagePro
       </>
     );
 
-  const employmentType = c.employmentType && labelOf(await getEnumOrEmpty("EmploymentType"), c.employmentType);
   return (
     <SignForm
       action={signContractAction.bind(null, c.contractId, storeId, seen, origin)}
-      header={header}
-      title={[c.employer.storeName, employmentType].filter(Boolean).join(" · ")}
+      header={<PageHeader title="근로계약서 서명" backHref={detailHref} />}
+      storeName={c.employer.storeName}
+      period={periodText(c.startDate, c.endDate)}
       signerName={c.account.name}
       detailHref={detailHref}
     />
