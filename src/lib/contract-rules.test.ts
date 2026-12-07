@@ -20,7 +20,7 @@ import {
   signedCopyOf,
   parseId,
   listClosedDay,
-  listPeriodText,
+  listPeriod,
   periodText,
   statusTone,
 } from "./contract-rules.ts";
@@ -124,26 +124,48 @@ test("계약 기간 — 끝이 없으면 기간 정함 없음", () => {
   assert.equal(periodText(null, null), "-");
 });
 
-test("목록 계약 기간 — 끝난 계약은 「기간 정함 없음」을 보이지 않는다(WHALEERP-798)", () => {
-  // 기간 정함 없는 계약이 재계약 · 퇴직으로 끝났으면 api 의 근무 종료일까지
-  assert.equal(listPeriodText(item({ status: "ENDED", startDate: "2025-03-01", endDate: null, workEndDate: "2026-08-31" })), "2025.03.01 – 2026.08.31");
-  assert.equal(listPeriodText(item({ status: "SIGNED", startDate: "2025-03-01", endDate: null, workEndDate: "2026-10-05" })), "2025.03.01 – 2026.10.05");
-  // 계약 종료일이 있으면 계약 기간 그대로
-  assert.equal(listPeriodText(item({ status: "ENDED", startDate: "2025-03-01", endDate: "2026-08-31", workEndDate: "2026-05-31" })), "2025.03.01 – 2026.08.31");
-  // 날인 전에 닫혀 근무 종료일도 없는 종료는 줄을 두지 않는다
-  assert.equal(listPeriodText(item({ status: "ENDED", startDate: "2026-11-01", endDate: null, workEndDate: null })), null);
+test("목록 기간 — 근무가 끝난 계약은 근무 종료일까지, 끝난 계약에 「기간 정함 없음」은 없다(WHALEERP-798)", () => {
+  // 근무가 끝났으면(api workEndDate) 합의한 계약 종료일이 있어도 근무 종료일까지 「근무 기간」
+  assert.deepEqual(listPeriod(item({ status: "ENDED", startDate: "2025-03-01", endDate: "2026-12-31", workEndDate: "2026-09-30" })), {
+    label: "근무 기간",
+    text: "2025.03.01 – 2026.09.30",
+  });
+  assert.deepEqual(listPeriod(item({ status: "ENDED", startDate: "2025-03-01", endDate: null, workEndDate: "2026-08-31" })), {
+    label: "근무 기간",
+    text: "2025.03.01 – 2026.08.31",
+  });
+  assert.deepEqual(listPeriod(item({ status: "SIGNED", startDate: "2025-03-01", endDate: null, workEndDate: "2026-10-05" })), {
+    label: "근무 기간",
+    text: "2025.03.01 – 2026.10.05",
+  });
+  // 근무하지 않은 종료는 합의한 계약 기간 — 끝이 없거나 시작보다 앞서면 줄을 두지 않는다(대신 listClosedDay)
+  assert.deepEqual(listPeriod(item({ status: "ENDED", startDate: "2026-11-01", endDate: "2027-10-31", workEndDate: null })), {
+    label: "계약 기간",
+    text: "2026.11.01 – 2027.10.31",
+  });
+  assert.equal(listPeriod(item({ status: "ENDED", startDate: "2026-11-01", endDate: null, workEndDate: null })), null);
+  // 시작보다 앞선 근무 종료일은 믿지 않는다(옛 api)
+  assert.equal(listPeriod(item({ status: "ENDED", startDate: "2026-03-01", endDate: null, workEndDate: "2026-02-20" })), null);
+  // 닫힌 날도 모르는 옛 종료는 시작일만 — 상자가 비지 않게
+  assert.deepEqual(listPeriod(item({ status: "ENDED", startDate: "2025-03-01", endDate: null, workEndDate: null, processedAt: null })), {
+    label: "계약 기간",
+    text: "2025.03.01부터",
+  });
   // 재직 중 서명 완료 · 서명 대기는 지금처럼
-  assert.equal(listPeriodText(item({ status: "SIGNED", startDate: "2026-03-01", endDate: null })), "2026.03.01부터 · 기간 정함 없음");
-  assert.equal(listPeriodText(item({ startDate: null })), null);
+  assert.deepEqual(listPeriod(item({ status: "SIGNED", startDate: "2026-03-01", endDate: null })), {
+    label: "계약 기간",
+    text: "2026.03.01부터 · 기간 정함 없음",
+  });
+  assert.equal(listPeriod(item({ startDate: null })), null);
 });
 
 test("목록 종료일 — 기간 줄이 없는 종료만 닫힌 날(processedAt)을 보인다", () => {
   const closed = { status: "ENDED", startDate: "2026-11-01", endDate: null, workEndDate: null } as const;
   assert.equal(listClosedDay(item({ ...closed, processedAt: "2026-10-05T01:00:00Z" })), "2026-10-05T01:00:00Z");
-  // 닫힌 날을 모르면(이력 없는 옛 계약) 줄을 두지 않는다
+  // 닫힌 날을 모르면(이력 없는 옛 계약) 기간 줄이 시작일을 보이므로 두지 않는다
   assert.equal(listClosedDay(item({ ...closed, processedAt: null })), null);
   // 기간 줄이 있으면 따로 두지 않는다
-  assert.equal(listClosedDay(item({ ...closed, workEndDate: "2026-10-31", processedAt: "2026-11-01T01:00:00Z" })), null);
+  assert.equal(listClosedDay(item({ ...closed, workEndDate: "2026-11-30", processedAt: "2026-12-01T01:00:00Z" })), null);
   assert.equal(listClosedDay(item({ status: "REJECTED", endDate: null, processedAt: "2026-10-05T01:00:00Z" })), null);
 });
 

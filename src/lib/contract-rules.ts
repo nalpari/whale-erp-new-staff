@@ -112,15 +112,22 @@ export function periodText(startDate: string | null, endDate: string | null): st
 }
 
 /**
- * 목록 상자의 「계약 기간」 값(WHALEERP-798). 계약 종료일이 없으면 api 의 근무 종료일(workEndDate — 재계약 · 퇴직으로 근무가 끝난
- * 계약에만 온다)까지 보여, 끝난 계약에 「기간 정함 없음」이 보이지 않게 한다. 날인 전에 닫혀(또는 시작 전에 끝나) 근무 종료일도
- * 없는 종료는 줄을 두지 않는다(null — 대신 listClosedDay). 시작일이 없어도 null.
+ * 목록 상자의 기간 줄(WHALEERP-798). 근무가 끝난 계약(api workEndDate — 재계약 · 퇴직으로 끝난 계약에만 온다)은 합의한 계약
+ * 종료일과 관계없이 「근무 기간」 시작일 – 근무 종료일이다(api 의 끝난 계약 정렬 기준과 같은 날, 2026-12-07 사용자 지정). 그 밖은
+ * 「계약 기간」이고, 종료된 계약에는 「기간 정함 없음」을 보이지 않는다 — 끝이 없거나 시작보다 앞서면 줄을 두지 않고 닫힌 날을
+ * 보인다(listClosedDay). 닫힌 날도 모르는 옛 종료는 시작일만 「2025.03.01부터」. 시작일이 없으면 null.
  */
-export function listPeriodText(c: Pick<ContractListItem, "status" | "startDate" | "endDate" | "workEndDate">): string | null {
+export function listPeriod(
+  c: Pick<ContractListItem, "status" | "startDate" | "endDate" | "workEndDate" | "processedAt">,
+): { label: "근무 기간" | "계약 기간"; text: string } | null {
   if (!c.startDate) return null;
-  const end = c.endDate ?? c.workEndDate;
-  if (!end && c.status === "ENDED") return null;
-  return periodText(c.startDate, end);
+  const valid = (end: string | null) => (end && end >= c.startDate! ? end : null);
+  const worked = valid(c.workEndDate);
+  if (worked) return { label: "근무 기간", text: periodText(c.startDate, worked) };
+  if (c.status !== "ENDED") return { label: "계약 기간", text: periodText(c.startDate, c.endDate) };
+  const end = valid(c.endDate);
+  if (end) return { label: "계약 기간", text: periodText(c.startDate, end) };
+  return c.processedAt ? null : { label: "계약 기간", text: `${dotDate(c.startDate)}부터` };
 }
 
 /**
@@ -128,13 +135,13 @@ export function listPeriodText(c: Pick<ContractListItem, "status" | "startDate" 
  * 상자에 안내가 하나도 남지 않는 일이 없게 한다. 닫힌 날을 모르면(이력 없는 옛 계약) null.
  */
 export function listClosedDay(c: Pick<ContractListItem, "status" | "startDate" | "endDate" | "workEndDate" | "processedAt">): string | null {
-  return c.status === "ENDED" && listPeriodText(c) === null ? c.processedAt : null;
+  return c.status === "ENDED" && listPeriod(c) === null ? c.processedAt : null;
 }
 
 /**
  * 목록 줄 · 상세 머리 카드의 둘째 줄(날짜는 점 표기, 데모 contract). 날인할 수 있는 서명 대기는 기한, 체결 완료는 서명한 날(종이 계약은
  * 관리자가 올린 날), 거부 · 수정 요청은 그날(processedAt), 만료(기한이 지난 서명 대기 포함)는 지난 기한, 서명 불가는 그 까닭, 종료는 계약 기간
- * (상세 — 목록 상자의 종료 기간은 listPeriodText).
+ * (상세 — 목록 상자의 기간 줄은 listPeriod).
  * 상세는 전자계약 체결 완료 · 만료에 받은 날(sentAt — 마지막 발송)을 더한다 「서명 2026.08.23 · 받은 날 2026.08.01」 ·
  * 「받은 날 2026.07.01 · 서명 기한 2026.07.31」. statusLabel 은 화면 단계의 한글(phaseLabel).
  */
