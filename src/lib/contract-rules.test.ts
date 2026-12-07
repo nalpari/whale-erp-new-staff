@@ -19,6 +19,8 @@ import {
   canDecideOf,
   signedCopyOf,
   parseId,
+  listClosedDay,
+  listPeriod,
   periodText,
   statusTone,
 } from "./contract-rules.ts";
@@ -37,6 +39,7 @@ const item = (over: Partial<ContractListItem> = {}): ContractListItem => ({
   sentAt: "2026-08-14T01:00:00Z",
   signDeadlineAt: "2026-09-12T01:23:00Z", // 한국 9월 12일 10:23 — api 기한은 발송 시각 + 30일 그 시각(하루 끝이 아님)
   processedAt: "2026-08-14T01:00:00Z",
+  workEndDate: null,
   awaitingSignature: true,
   ...over,
 });
@@ -119,6 +122,51 @@ test("상세 머리 카드는 체결 완료 · 만료에 받은 날을 더한다
 test("계약 기간 — 끝이 없으면 기간 정함 없음", () => {
   assert.equal(periodText("2026-03-01", null), "2026.03.01부터 · 기간 정함 없음");
   assert.equal(periodText(null, null), "-");
+});
+
+test("목록 기간 — 근무가 끝난 계약은 근무 종료일까지, 끝난 계약에 「기간 정함 없음」은 없다(WHALEERP-798)", () => {
+  // 근무가 끝났으면(api workEndDate) 합의한 계약 종료일이 있어도 근무 종료일까지 「근무 기간」
+  assert.deepEqual(listPeriod(item({ status: "ENDED", startDate: "2025-03-01", endDate: "2026-12-31", workEndDate: "2026-09-30" })), {
+    label: "근무 기간",
+    text: "2025.03.01 – 2026.09.30",
+  });
+  assert.deepEqual(listPeriod(item({ status: "ENDED", startDate: "2025-03-01", endDate: null, workEndDate: "2026-08-31" })), {
+    label: "근무 기간",
+    text: "2025.03.01 – 2026.08.31",
+  });
+  assert.deepEqual(listPeriod(item({ status: "SIGNED", startDate: "2025-03-01", endDate: null, workEndDate: "2026-10-05" })), {
+    label: "근무 기간",
+    text: "2025.03.01 – 2026.10.05",
+  });
+  // 근무하지 않은 종료는 합의한 계약 기간 — 끝이 없거나 시작보다 앞서면 줄을 두지 않는다(대신 listClosedDay)
+  assert.deepEqual(listPeriod(item({ status: "ENDED", startDate: "2026-11-01", endDate: "2027-10-31", workEndDate: null })), {
+    label: "계약 기간",
+    text: "2026.11.01 – 2027.10.31",
+  });
+  assert.equal(listPeriod(item({ status: "ENDED", startDate: "2026-11-01", endDate: null, workEndDate: null })), null);
+  // 시작보다 앞선 근무 종료일은 믿지 않는다(옛 api)
+  assert.equal(listPeriod(item({ status: "ENDED", startDate: "2026-03-01", endDate: null, workEndDate: "2026-02-20" })), null);
+  // 닫힌 날도 모르는 옛 종료는 시작일만 — 상자가 비지 않게
+  assert.deepEqual(listPeriod(item({ status: "ENDED", startDate: "2025-03-01", endDate: null, workEndDate: null, processedAt: null })), {
+    label: "계약 기간",
+    text: "2025.03.01부터",
+  });
+  // 재직 중 서명 완료 · 서명 대기는 지금처럼
+  assert.deepEqual(listPeriod(item({ status: "SIGNED", startDate: "2026-03-01", endDate: null })), {
+    label: "계약 기간",
+    text: "2026.03.01부터 · 기간 정함 없음",
+  });
+  assert.equal(listPeriod(item({ startDate: null })), null);
+});
+
+test("목록 종료일 — 기간 줄이 없는 종료만 닫힌 날(processedAt)을 보인다", () => {
+  const closed = { status: "ENDED", startDate: "2026-11-01", endDate: null, workEndDate: null } as const;
+  assert.equal(listClosedDay(item({ ...closed, processedAt: "2026-10-05T01:00:00Z" })), "2026-10-05T01:00:00Z");
+  // 닫힌 날을 모르면(이력 없는 옛 계약) 기간 줄이 시작일을 보이므로 두지 않는다
+  assert.equal(listClosedDay(item({ ...closed, processedAt: null })), null);
+  // 기간 줄이 있으면 따로 두지 않는다
+  assert.equal(listClosedDay(item({ ...closed, workEndDate: "2026-11-30", processedAt: "2026-12-01T01:00:00Z" })), null);
+  assert.equal(listClosedDay(item({ status: "REJECTED", endDate: null, processedAt: "2026-10-05T01:00:00Z" })), null);
 });
 
 test("묶음: 서명 대기 · 수정 요청은 진행 중, 나머지는 처리 끝 — api 순서 유지", () => {
