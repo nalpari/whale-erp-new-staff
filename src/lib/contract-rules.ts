@@ -113,14 +113,22 @@ export function periodText(startDate: string | null, endDate: string | null): st
 
 /**
  * 목록 상자의 「계약 기간」 값(WHALEERP-798). 계약 종료일이 없으면 api 의 근무 종료일(workEndDate — 재계약 · 퇴직으로 근무가 끝난
- * 계약에만 온다)까지 보여, 끝난 계약에 「기간 정함 없음」이 보이지 않게 한다. 날인 전에 닫혀 근무 종료일도 없는 종료는 줄을 두지
- * 않는다(null). 시작일이 없어도 null.
+ * 계약에만 온다)까지 보여, 끝난 계약에 「기간 정함 없음」이 보이지 않게 한다. 날인 전에 닫혀(또는 시작 전에 끝나) 근무 종료일도
+ * 없는 종료는 줄을 두지 않는다(null — 대신 listClosedDay). 시작일이 없어도 null.
  */
 export function listPeriodText(c: Pick<ContractListItem, "status" | "startDate" | "endDate" | "workEndDate">): string | null {
   if (!c.startDate) return null;
   const end = c.endDate ?? c.workEndDate;
   if (!end && c.status === "ENDED") return null;
   return periodText(c.startDate, end);
+}
+
+/**
+ * 목록 상자의 「종료일」 — 날인 전에 닫혀(또는 시작 전에 끝나) 계약 기간 줄이 없는 종료만, 닫힌 날(processedAt, ISO)을 준다.
+ * 상자에 안내가 하나도 남지 않는 일이 없게 한다. 닫힌 날을 모르면(이력 없는 옛 계약) null.
+ */
+export function listClosedDay(c: Pick<ContractListItem, "status" | "startDate" | "endDate" | "workEndDate" | "processedAt">): string | null {
+  return c.status === "ENDED" && listPeriodText(c) === null ? c.processedAt : null;
 }
 
 /**

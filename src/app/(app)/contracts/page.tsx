@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge, BottomNav, MaskIcon, PageHeader, SubLine } from "@/components/common";
-import { contractSubText, deadlineOf, groupContracts, isFinished as isFinishedPhase, listPeriodText, parseId, phaseLabel, phaseOf, statusTone } from "@/lib/contract-rules";
+import { contractSubText, deadlineOf, groupContracts, isFinished as isFinishedPhase, listClosedDay, listPeriodText, parseId, phaseLabel, phaseOf, statusTone } from "@/lib/contract-rules";
 import { getContracts, type ContractListItem } from "@/lib/contracts";
 import { getEnumOrEmpty, labelOf, type EnumValue } from "@/lib/enums";
 import { kstDateLabel } from "@/lib/profile";
@@ -120,10 +120,10 @@ function ContractRow({
   // 그날(processedAt)이 없으면 날짜 줄 대신 예전 한 줄 안내를 둔다 — 상자에 아무 안내도 남지 않는 일이 없게
   const dayRow = c.processedAt ? (phase === "CORRECTION_REQUESTED" ? "수정 요청일" : phase === "REJECTED" ? "거절일" : null) : null;
   const note = !deadline && !dayRow && phase !== "SIGNED" && phase !== "ENDED" ? contractSubText(c, now, status) : null;
-  // 끝난 계약은 계약 종료일이 없으면 근무 종료일까지 — 「기간 정함 없음」을 보이지 않는다(WHALEERP-798). 날인 전에 닫혀 기간 줄이
-  // 없는 종료는 닫힌 날을 「종료일」로 — 상자에 아무 안내도 남지 않는 일이 없게
+  // 끝난 계약은 계약 종료일이 없으면 근무 종료일까지 — 「기간 정함 없음」을 보이지 않는다(WHALEERP-798). 기간 줄이 없는 종료는
+  // 닫힌 날을 「종료일」로
   const period = listPeriodText(c);
-  const closedDay = phase === "ENDED" && !period && c.processedAt ? c.processedAt : null;
+  const closedDay = listClosedDay(c);
   return (
     <li>
       <Link

@@ -19,6 +19,7 @@ import {
   canDecideOf,
   signedCopyOf,
   parseId,
+  listClosedDay,
   listPeriodText,
   periodText,
   statusTone,
@@ -134,6 +135,16 @@ test("목록 계약 기간 — 끝난 계약은 「기간 정함 없음」을 �
   // 재직 중 서명 완료 · 서명 대기는 지금처럼
   assert.equal(listPeriodText(item({ status: "SIGNED", startDate: "2026-03-01", endDate: null })), "2026.03.01부터 · 기간 정함 없음");
   assert.equal(listPeriodText(item({ startDate: null })), null);
+});
+
+test("목록 종료일 — 기간 줄이 없는 종료만 닫힌 날(processedAt)을 보인다", () => {
+  const closed = { status: "ENDED", startDate: "2026-11-01", endDate: null, workEndDate: null } as const;
+  assert.equal(listClosedDay(item({ ...closed, processedAt: "2026-10-05T01:00:00Z" })), "2026-10-05T01:00:00Z");
+  // 닫힌 날을 모르면(이력 없는 옛 계약) 줄을 두지 않는다
+  assert.equal(listClosedDay(item({ ...closed, processedAt: null })), null);
+  // 기간 줄이 있으면 따로 두지 않는다
+  assert.equal(listClosedDay(item({ ...closed, workEndDate: "2026-10-31", processedAt: "2026-11-01T01:00:00Z" })), null);
+  assert.equal(listClosedDay(item({ status: "REJECTED", endDate: null, processedAt: "2026-10-05T01:00:00Z" })), null);
 });
 
 test("묶음: 서명 대기 · 수정 요청은 진행 중, 나머지는 처리 끝 — api 순서 유지", () => {
