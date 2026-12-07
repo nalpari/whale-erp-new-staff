@@ -112,6 +112,18 @@ export function periodText(startDate: string | null, endDate: string | null): st
 }
 
 /**
+ * 목록 상자의 「계약 기간」 값(WHALEERP-798). 계약 종료일이 없으면 api 의 근무 종료일(workEndDate — 재계약 · 퇴직으로 근무가 끝난
+ * 계약에만 온다)까지 보여, 끝난 계약에 「기간 정함 없음」이 보이지 않게 한다. 날인 전에 닫혀 근무 종료일도 없는 종료는 줄을 두지
+ * 않는다(null). 시작일이 없어도 null.
+ */
+export function listPeriodText(c: Pick<ContractListItem, "status" | "startDate" | "endDate" | "workEndDate">): string | null {
+  if (!c.startDate) return null;
+  const end = c.endDate ?? c.workEndDate;
+  if (!end && c.status === "ENDED") return null;
+  return periodText(c.startDate, end);
+}
+
+/**
  * 목록 줄 · 상세 머리 카드의 둘째 줄(날짜는 점 표기, 데모 contract). 날인할 수 있는 서명 대기는 기한, 체결 완료는 서명한 날(종이 계약은
  * 관리자가 올린 날), 거부 · 수정 요청은 그날(processedAt), 만료(기한이 지난 서명 대기 포함)는 지난 기한, 서명 불가는 그 까닭, 종료는 계약 기간.
  * 상세는 전자계약 체결 완료 · 만료에 받은 날(sentAt — 마지막 발송)을 더한다 「서명 2026.08.23 · 받은 날 2026.08.01」 ·
@@ -165,7 +177,8 @@ export const isFinished = (phase: ContractPhase) => phase !== "PENDING_SIGNATURE
 
 /**
  * 목록 묶음: 진행 중(날인할 수 있는 서명 대기 · 수정 요청)과 처리가 끝난 것. 기한이 지났거나 퇴직 등으로 날인할 수 없는 서명 대기는
- * 상세와 같게 처리가 끝난 쪽이다. 각 묶음 안은 api 순서(날인 대기는 기한이 급한 순, 그다음 최근 것) 그대로.
+ * 상세와 같게 처리가 끝난 쪽이다. 각 묶음 안은 api 순서 그대로 — 날인 대기(기한이 급한 순) · 수정 요청, 서명 완료, 끝난 계약
+ * (근무 종료일이 늦은 순, WHALEERP-798).
  */
 export function groupContracts<T extends PhaseFields>(items: readonly T[], now: Date): { open: T[]; finished: T[] } {
   const done = (c: T) => isFinished(phaseOf(c, now));

@@ -19,6 +19,7 @@ import {
   canDecideOf,
   signedCopyOf,
   parseId,
+  listPeriodText,
   periodText,
   statusTone,
 } from "./contract-rules.ts";
@@ -37,6 +38,7 @@ const item = (over: Partial<ContractListItem> = {}): ContractListItem => ({
   sentAt: "2026-08-14T01:00:00Z",
   signDeadlineAt: "2026-09-12T01:23:00Z", // 한국 9월 12일 10:23 — api 기한은 발송 시각 + 30일 그 시각(하루 끝이 아님)
   processedAt: "2026-08-14T01:00:00Z",
+  workEndDate: null,
   awaitingSignature: true,
   ...over,
 });
@@ -119,6 +121,19 @@ test("상세 머리 카드는 체결 완료 · 만료에 받은 날을 더한다
 test("계약 기간 — 끝이 없으면 기간 정함 없음", () => {
   assert.equal(periodText("2026-03-01", null), "2026.03.01부터 · 기간 정함 없음");
   assert.equal(periodText(null, null), "-");
+});
+
+test("목록 계약 기간 — 끝난 계약은 「기간 정함 없음」을 보이지 않는다(WHALEERP-798)", () => {
+  // 기간 정함 없는 계약이 재계약 · 퇴직으로 끝났으면 api 의 근무 종료일까지
+  assert.equal(listPeriodText(item({ status: "ENDED", startDate: "2025-03-01", endDate: null, workEndDate: "2026-08-31" })), "2025.03.01 – 2026.08.31");
+  assert.equal(listPeriodText(item({ status: "SIGNED", startDate: "2025-03-01", endDate: null, workEndDate: "2026-10-05" })), "2025.03.01 – 2026.10.05");
+  // 계약 종료일이 있으면 계약 기간 그대로
+  assert.equal(listPeriodText(item({ status: "ENDED", startDate: "2025-03-01", endDate: "2026-08-31", workEndDate: "2026-05-31" })), "2025.03.01 – 2026.08.31");
+  // 날인 전에 닫혀 근무 종료일도 없는 종료는 줄을 두지 않는다
+  assert.equal(listPeriodText(item({ status: "ENDED", startDate: "2026-11-01", endDate: null, workEndDate: null })), null);
+  // 재직 중 서명 완료 · 서명 대기는 지금처럼
+  assert.equal(listPeriodText(item({ status: "SIGNED", startDate: "2026-03-01", endDate: null })), "2026.03.01부터 · 기간 정함 없음");
+  assert.equal(listPeriodText(item({ startDate: null })), null);
 });
 
 test("묶음: 서명 대기 · 수정 요청은 진행 중, 나머지는 처리 끝 — api 순서 유지", () => {

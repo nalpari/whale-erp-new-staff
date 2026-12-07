@@ -20,6 +20,7 @@ const item = (contractId: number, over: Partial<ContractListItem> = {}): Contrac
   signDeadlineAt: "2026-11-19T01:00:00.000Z",
   processedAt: "2026-10-20T01:00:00.000Z",
   awaitingSignature: true,
+  workEndDate: null,
   ...over,
 });
 

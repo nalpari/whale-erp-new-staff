@@ -12,7 +12,10 @@ export type ContractArticle = Schemas["ContractArticleDto"];
 export type ContractBlock = Schemas["ContractBlockDto"];
 export type ContractStatus = Schemas["ContractStatus"];
 
-/** 내 근로계약 목록. 날인을 기다리는 계약(기한이 급한 순)이 먼저, 그다음 최근 것부터(api 순서). 점포로 거르는 칸은 api 에 없다. */
+/**
+ * 내 근로계약 목록. api 순서 — 날인을 기다리는 계약(기한이 급한 순) · 수정 요청 → 서명 완료 → 끝난 계약(근무 종료일이 늦은 순,
+ * WHALEERP-798). 점포로 거르는 칸은 api 에 없다.
+ */
 export async function getContracts(): Promise<ContractListItem[]> {
   return (await authedRequest<Schemas["MyContractListResponseDto"]>("/me/contracts")).items;
 }
