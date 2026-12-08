@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-08
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 약관 다시 동의 리뷰 반영(#112): 내 정보 응답에 `reagreementTermsTypeCodes` 가 없어도 홈이 오류가 되지 않게 하고, 다시 동의 요청에 팝업이 보인 약관 유형을 싣는다.
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 약관 다시 동의(WHALEERP-818): 홈 약관 동의 팝업이 내 정보의 `reagreementTermsTypeCodes`(재동의를 켠 버전이 시행됨)가 있으면 그 약관만 보이며 다시 동의를 받는다. 마케팅은 이전 버전에 동의했던 직원에게만, 위치는 홈 팝업 그대로(2026-12-08 재영). `api-types.d.ts` 를 api main 기준으로 다시 만들었다.
+
 ## 2026-12-07
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 근로계약서 목록(WHALEERP-798): api 순서(서명 대기 · 수정 요청 → 서명 완료 → 끝난 계약, 근무 종료일 늦은 순)를 적고, 근무가 끝난 계약은 「근무 기간」 근무 종료일(`workEndDate`)까지 보이고, 종료된 계약에는 「기간 정함 없음」 대신 「종료일」 줄(옛 종료는 시작일만)을 보인다. api 타입을 다시 만들었다.
 
