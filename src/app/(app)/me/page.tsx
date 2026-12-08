@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Alert, Badge, BottomNav, StaffWhaleMark } from "@/components/common";
 import { PRESS } from "@/components/common/theme";
+import { formatPhone } from "@/lib/join";
 import { getMyInvitations } from "@/lib/my-invitations";
 import { getMyAffiliationRequests, getMyMemberships, getMyProfile } from "@/lib/my-profile";
 import {
@@ -65,7 +66,8 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
               {/* 내 정보의 날짜는 「2025년 11월 3일」로 쓴다(2026-10-20 노영주). */}
               <ProfileCell label="생년월일" value={dateLabel(profile.birthDate)} />
               {/* 가운데 세로선 #e4e8ef — 시안 값. 안내 바탕 위에서 옅은 선(staff-border-light)은 보이지 않아 한 단계 진하게 둔다. */}
-              <ProfileCell label="휴대전화" value={profile.phone} divider />
+              {/* 가입 화면 입력 칸 · 근로계약서 상세처럼 하이픈을 넣어 보인다(2026-12-08 사용자 지정 — 숫자만 붙어 보였다) */}
+              <ProfileCell label="휴대전화" value={profile.phone && formatPhone(profile.phone)} divider />
             </dl>
             <p className="flex items-center gap-[4px] text-[12px] text-staff-placeholder">
               <LineIcon name="info" size={13} />
