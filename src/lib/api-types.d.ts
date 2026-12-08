@@ -2247,7 +2247,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 출퇴근으로 다시 계산 — 기본급 · 주휴수당 · 연장수당을 지금 출퇴근 기록으로 다시 계산하고 고친 값은 버린다(WHALEERP-227). */
+        /** 출퇴근으로 다시 계산 — 기본급 · 주휴수당 · 연장수당을 지금 출퇴근 기록으로 다시 계산하고 고친 값은 버린다(WHALEERP-227). 식대 · 자가운전보조금 · 육아수당은 미입력인 칸만 참조 계약 금액으로 채운다(WHALEERP-815). */
         post: operations["PayslipsController_recalculate"];
         delete?: never;
         options?: never;
@@ -2370,6 +2370,43 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contracts/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 템플릿 목록 — 이름순 */
+        get: operations["ContractTemplatesController_list"];
+        put?: never;
+        /** 템플릿 저장. 칸은 모두 비울 수 있다 — 형식 · 범위만 보고, 최저임금 · 주휴일 · 수습 조건은 근로계약을 저장할 때 본다 */
+        post: operations["ContractTemplatesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contracts/templates/{contractTemplateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 템플릿 하나 — 불러오기가 폼에 채우는 값 */
+        get: operations["ContractTemplatesController_get"];
+        /** 덮어쓰기 — 칸을 모두 본문 값으로 바꾼다(빠진 칸은 비운다). 이름도 바꿀 수 있다 */
+        put: operations["ContractTemplatesController_update"];
+        post?: never;
+        /** 템플릿 삭제 */
+        delete: operations["ContractTemplatesController_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8479,6 +8516,133 @@ export interface components {
             /** @description 지급 · 공제 항목, 급여 항목 순서. 검토 중이면 빈 목록 */
             items: components["schemas"]["MyPayslipItemDto"][];
         };
+        ContractTemplateSummaryDto: {
+            storeId: number | null;
+            /** @description 근무지 점포명 — 근무지가 없으면 null */
+            storeName: string | null;
+            employmentType: components["schemas"]["EmploymentType"] | null;
+            /** @description 시급 — 원 */
+            wageAmount: number | null;
+            /** @description 최종수정 관리자 — 이름, 이름이 없으면 로그인 아이디 */
+            modifiedBy: string | null;
+            contractTemplateId: number;
+            name: string;
+            /** @description 최종수정 일시(ISO 8601) */
+            modifiedAt: string;
+        };
+        ContractTemplateGroupDto: {
+            /** @description 근무지 점포 — 근무지 없는 템플릿 묶음이면 null */
+            storeId: number | null;
+            storeName: string | null;
+            /** @description 이름순 */
+            items: components["schemas"]["ContractTemplateSummaryDto"][];
+        };
+        ContractTemplateListResponseDto: {
+            /** @description 근무지별 묶음 — 근무지 없는 묶음이 맨 앞, 그다음 점포 이름순. 근무지가 없거나 근무지가 내 관리 범위 안인 템플릿만 */
+            groups: components["schemas"]["ContractTemplateGroupDto"][];
+        };
+        /** @enum {string} */
+        PayMonth: "CURRENT_MONTH" | "NEXT_MONTH";
+        /**
+         * @description 급여 지급 방식 — 계좌 · 현금
+         * @enum {string}
+         */
+        PayMethod: "ACCOUNT" | "CASH";
+        ContractTemplateDetailDto: {
+            storeId: number | null;
+            /** @description 근무지 점포명 — 근무지가 없으면 null */
+            storeName: string | null;
+            employmentType: components["schemas"]["EmploymentType"] | null;
+            /** @description 시급 — 원 */
+            wageAmount: number | null;
+            /** @description 최종수정 관리자 — 이름, 이름이 없으면 로그인 아이디 */
+            modifiedBy: string | null;
+            workLocation: string | null;
+            jobTitle: string | null;
+            workDays: components["schemas"]["ContractDetailWorkDayDto"][];
+            weeklyHoliday: components["schemas"]["Weekday"] | null;
+            mealAllowanceAmount: number | null;
+            carAllowanceAmount: number | null;
+            childcareAllowanceAmount: number | null;
+            monthlyOvertimeHours: number | null;
+            baseNightHours: number | null;
+            payMonth: components["schemas"]["PayMonth"] | null;
+            payDay: number | null;
+            /** @description 급여 지급 방식 — 계좌 · 현금 */
+            payMethod: components["schemas"]["PayMethod"] | null;
+            probationMonths: number | null;
+            probationWageReductionRate: number | null;
+            annualLeaveTerms: string | null;
+            severancePayTerms: string | null;
+            isHealthPensionInsured: boolean | null;
+            isEmploymentInjuryInsured: boolean | null;
+            contractTemplateId: number;
+            name: string;
+            /** @description 최종수정 일시(ISO 8601) */
+            modifiedAt: string;
+        };
+        ContractWorkDayDto: {
+            weekday: components["schemas"]["Weekday"];
+            /** @description 시업 HH:mm */
+            startTime: string;
+            /** @description 종업 HH:mm. 시업보다 뒤, 같은 날 안 */
+            endTime: string;
+            breakStartTime?: string;
+            breakEndTime?: string;
+        };
+        SaveContractTemplateDto: {
+            /** @description 근무지 — 관리 범위 안 점포. 비우거나 null 이면 근무지 없이 불러온다 */
+            storeId?: number | null;
+            employmentType?: components["schemas"]["EmploymentType"] | null;
+            /** @description 근무 요일 — 근무하는 요일만, 같은 요일은 한 번 */
+            workDays?: components["schemas"]["ContractWorkDayDto"][] | null;
+            weeklyHoliday?: components["schemas"]["Weekday"] | null;
+            payMonth?: components["schemas"]["PayMonth"] | null;
+            /** @description 급여 지급 방식 — 계좌 · 현금 */
+            payMethod?: components["schemas"]["PayMethod"] | null;
+            /** @description 템플릿 이름 — 앞뒤 공백을 지운 1~50자(NFC). 탭 BP 안에서 겹치지 않는다 */
+            name: string;
+            /** @description 근무 장소 — 계약서 근무 장소 조항 */
+            workLocation?: string | null;
+            jobTitle?: string | null;
+            /** @description 시급 — 원 */
+            wageAmount?: number | null;
+            /** @description 식대 — 원 */
+            mealAllowanceAmount?: number | null;
+            /** @description 자가운전보조금 — 원 */
+            carAllowanceAmount?: number | null;
+            /** @description 육아수당 — 원 */
+            childcareAllowanceAmount?: number | null;
+            /** @description 월 고정 연장근로 — 시간, 30분 단위 */
+            monthlyOvertimeHours?: number | null;
+            /** @description 기본시간 중 야간근로 — 시간, 30분 단위 */
+            baseNightHours?: number | null;
+            /** @description 1~31. 31 은 말일 */
+            payDay?: number | null;
+            /** @description 수습 기간 — 개월, 1~3. 비우면 수습 없음. 감액률과 함께 넣는다 */
+            probationMonths?: number | null;
+            /** @description 수습 중 임금 감액률 — %, 0~10. 수습 기간과 함께 넣는다 */
+            probationWageReductionRate?: number | null;
+            annualLeaveTerms?: string | null;
+            severancePayTerms?: string | null;
+            isHealthPensionInsured?: boolean | null;
+            isEmploymentInjuryInsured?: boolean | null;
+        };
+        ContractTemplateNameTakenResponseDto: {
+            /**
+             * @description `CONTRACT_TEMPLATE_NAME_TAKEN`
+             * @enum {string}
+             */
+            code: "CONTRACT_TEMPLATE_NAME_TAKEN";
+            /**
+             * @description 겹친 템플릿 — 내가 볼 수 있으면 그 ID(화면이 덮어쓸지 묻고 PUT 한다), 볼 수 없거나 동시 저장에서 고유 인덱스에 밀렸으면
+             *     null(다른 이름을 입력하게 한다)
+             */
+            contractTemplateId: number | null;
+            statusCode: number;
+            error: string;
+            message: string;
+        };
         /**
          * @description 초대 유형 판별 결과(초안 저장 때). 임시저장이면 null
          * @enum {string}
@@ -8581,22 +8745,6 @@ export interface components {
          * @enum {string}
          */
         Gender: "MALE" | "FEMALE";
-        ContractWorkDayDto: {
-            weekday: components["schemas"]["Weekday"];
-            /** @description 시업 HH:mm */
-            startTime: string;
-            /** @description 종업 HH:mm. 시업보다 뒤, 같은 날 안 */
-            endTime: string;
-            breakStartTime?: string;
-            breakEndTime?: string;
-        };
-        /** @enum {string} */
-        PayMonth: "CURRENT_MONTH" | "NEXT_MONTH";
-        /**
-         * @description 급여 지급 방식 — 계좌 · 현금
-         * @enum {string}
-         */
-        PayMethod: "ACCOUNT" | "CASH";
         CreateContractDto: {
             /** @description 성별 — 남 · 여. 가입 때 직원이 넣은 값과 본인 대조한다(WHALEERP-125). 임시저장은 비워도 된다 */
             gender?: components["schemas"]["Gender"];
@@ -11938,6 +12086,15 @@ export interface components {
             marketingVersion: string | null;
             /** @description [선택] 마케팅 정보 수신 동의 — 빼면 동의하지 않음 */
             marketingAgreed?: boolean;
+            /**
+             * @description [선택] 다시 동의 팝업이 보인 약관 유형(WHALEERP-818) — 내 정보의 `reagreementTermsTypeCodes` 가운데 화면에 보인 것. 저장하는 순간의
+             *     다시 동의할 약관과 다르면 409 TERMS_CHANGED 로 거절해, 보지 않은 약관에 이력이 남지 않게 한다. 빼면 견주지 않는다(옛 앱). 첫 동의는
+             *     보지 않는다
+             * @example [
+             *       "STAFF_PRIVACY"
+             *     ]
+             */
+            reagreementTermsTypeCodes?: ("STAFF_TERMS_SERVICE" | "STAFF_PRIVACY" | "MARKETING")[];
         };
         EmployedStoreDto: {
             /** @description 근무지(점포) 이름 */
@@ -18888,7 +19045,7 @@ export interface operations {
                     "application/json": components["schemas"]["PayslipCreatedDto"];
                 };
             };
-            /** @description 본문 형식 오류 · 플랫폼 계정의 X-Bp-Code-Id 누락 */
+            /** @description 본문 형식 오류 · 합계 초과 · 플랫폼 계정의 X-Bp-Code-Id 누락 */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -19042,7 +19199,7 @@ export interface operations {
                     "application/json": components["schemas"]["PayslipBulkCreateResponseDto"];
                 };
             };
-            /** @description 본문 형식 오류 · 플랫폼 계정의 X-Bp-Code-Id 누락 */
+            /** @description 본문 형식 오류 · 합계 초과 · 플랫폼 계정의 X-Bp-Code-Id 누락 */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -19725,6 +19882,252 @@ export interface operations {
             };
             /** @description 검토 중(PAYSLIP_CORRECTING) — 보낸 뒤 확정을 취소해 관리자가 고치는 중. 다시 보내면 내려받을 수 있다 */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ContractTemplatesController_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 대상 BP(bpCodeId). WHALE_ERP 메뉴 경로에서만 읽는다 — 없으면 소속 BP. 플랫폼 계정은 없는 BP · 플랫폼 BP 면 404, BP · 가맹 계정은 소속 BP 가 아니면 403 */
+                "X-Bp-Code-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractTemplateListResponseDto"];
+                };
+            };
+            /** @description 플랫폼 계정의 X-Bp-Code-Id 누락 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 근로계약 관리 작성 · 수정 권한 없음 · 직원 앱 토큰 · 사용 중인 관리자 계정이 아님 · BP · 가맹 계정의 다른 BP · 형식이 틀린 헤더 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 플랫폼 계정의 X-Bp-Code-Id 가 없는 · 지운 · 플랫폼 BP 이거나 형식이 틀림(가드) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ContractTemplatesController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 대상 BP(bpCodeId). WHALE_ERP 메뉴 경로에서만 읽는다 — 없으면 소속 BP. 플랫폼 계정은 없는 BP · 플랫폼 BP 면 404, BP · 가맹 계정은 소속 BP 가 아니면 403 */
+                "X-Bp-Code-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveContractTemplateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractTemplateDetailDto"];
+                };
+            };
+            /** @description 입력 형식 · 같은 요일 두 번 · 종업이 시업보다 앞 · 휴게가 근무 밖 · 수습 기간과 감액률 중 하나만 · 플랫폼 계정의 X-Bp-Code-Id 누락 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 근로계약 관리 작성 · 수정 권한 없음 · 직원 앱 토큰 · 사용 중인 관리자 계정이 아님 · BP · 가맹 계정의 다른 BP · 형식이 틀린 헤더 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 근무지 점포가 관리 범위 밖 · 플랫폼 계정의 X-Bp-Code-Id 가 없는 · 지운 · 플랫폼 BP 이거나 형식이 틀림(가드) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CONTRACT_TEMPLATE_NAME_TAKEN — 탭 BP 에 같은 이름의 템플릿이 있다. contractTemplateId 는 그 템플릿이 내가 볼 수 있는 것이면 그 ID(덮어쓰기 PUT 에 쓴다), 아니면 null(다른 이름을 써야 한다) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractTemplateNameTakenResponseDto"];
+                };
+            };
+        };
+    };
+    ContractTemplatesController_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 대상 BP(bpCodeId). WHALE_ERP 메뉴 경로에서만 읽는다 — 없으면 소속 BP. 플랫폼 계정은 없는 BP · 플랫폼 BP 면 404, BP · 가맹 계정은 소속 BP 가 아니면 403 */
+                "X-Bp-Code-Id"?: string;
+            };
+            path: {
+                contractTemplateId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractTemplateDetailDto"];
+                };
+            };
+            /** @description 플랫폼 계정의 X-Bp-Code-Id 누락 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 근로계약 관리 작성 · 수정 권한 없음 · 직원 앱 토큰 · 사용 중인 관리자 계정이 아님 · BP · 가맹 계정의 다른 BP · 형식이 틀린 헤더 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 없는 템플릿 · 다른 BP · 근무지가 관리 범위 밖 · 플랫폼 계정의 X-Bp-Code-Id 가 없는 · 지운 · 플랫폼 BP 이거나 형식이 틀림(가드) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ContractTemplatesController_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 대상 BP(bpCodeId). WHALE_ERP 메뉴 경로에서만 읽는다 — 없으면 소속 BP. 플랫폼 계정은 없는 BP · 플랫폼 BP 면 404, BP · 가맹 계정은 소속 BP 가 아니면 403 */
+                "X-Bp-Code-Id"?: string;
+            };
+            path: {
+                contractTemplateId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveContractTemplateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractTemplateDetailDto"];
+                };
+            };
+            /** @description 입력 형식 · 같은 요일 두 번 · 종업이 시업보다 앞 · 휴게가 근무 밖 · 수습 기간과 감액률 중 하나만 · 플랫폼 계정의 X-Bp-Code-Id 누락 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 근로계약 관리 작성 · 수정 권한 없음 · 직원 앱 토큰 · 사용 중인 관리자 계정이 아님 · BP · 가맹 계정의 다른 BP · 형식이 틀린 헤더 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 없는 템플릿 · 다른 BP · 근무지가 관리 범위 밖 · 플랫폼 계정의 X-Bp-Code-Id 가 없는 · 지운 · 플랫폼 BP 이거나 형식이 틀림(가드) · 근무지 점포가 관리 범위 밖 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CONTRACT_TEMPLATE_NAME_TAKEN — 탭 BP 에 같은 이름의 템플릿이 있다. contractTemplateId 는 그 템플릿이 내가 볼 수 있는 것이면 그 ID(덮어쓰기 PUT 에 쓴다), 아니면 null(다른 이름을 써야 한다) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractTemplateNameTakenResponseDto"];
+                };
+            };
+        };
+    };
+    ContractTemplatesController_remove: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 대상 BP(bpCodeId). WHALE_ERP 메뉴 경로에서만 읽는다 — 없으면 소속 BP. 플랫폼 계정은 없는 BP · 플랫폼 BP 면 404, BP · 가맹 계정은 소속 BP 가 아니면 403 */
+                "X-Bp-Code-Id"?: string;
+            };
+            path: {
+                contractTemplateId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 지웠다 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 플랫폼 계정의 X-Bp-Code-Id 누락 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 근로계약 관리 작성 · 수정 권한 없음 · 직원 앱 토큰 · 사용 중인 관리자 계정이 아님 · BP · 가맹 계정의 다른 BP · 형식이 틀린 헤더 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 없는 템플릿 · 다른 BP · 근무지가 관리 범위 밖 · 플랫폼 계정의 X-Bp-Code-Id 가 없는 · 지운 · 플랫폼 BP 이거나 형식이 틀림(가드) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27282,7 +27685,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 약관 버전(termsServiceVersion · privacyVersion · marketingVersion) 없음 · 빈 문자열 · 64자 초과 · marketingAgreed 가 참 · 거짓이 아님 · 모르는 칸 */
+            /** @description 약관 버전(termsServiceVersion · privacyVersion · marketingVersion) 없음 · 빈 문자열 · 64자 초과 · marketingAgreed 가 참 · 거짓이 아님 · reagreementTermsTypeCodes 가 배열이 아님 · 모르는 약관 유형 · 모르는 칸 */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -27303,7 +27706,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 이미 동의함 · 다시 동의할 약관이 없음(TERMS_ALREADY_AGREED — 앱은 팝업을 내린다, 버전 비교보다 먼저) · 보인 약관 버전이 시행 중인 것과 다름(TERMS_CHANGED — 「그사이 약관이 바뀌었습니다. …」, 화면은 다시 받는다) */
+            /** @description 이미 동의함 · 다시 동의할 약관이 없음(TERMS_ALREADY_AGREED — 앱은 팝업을 내린다, 버전 비교보다 먼저) · 보인 약관 버전이 시행 중인 것과 다름(TERMS_CHANGED — 「그사이 약관이 바뀌었습니다. …」, 화면은 다시 받는다) · 다시 동의 팝업이 보인 약관 유형(reagreementTermsTypeCodes)이 다시 동의할 약관과 다름(TERMS_CHANGED) */
             409: {
                 headers: {
                     [name: string]: unknown;
