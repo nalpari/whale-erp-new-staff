@@ -241,7 +241,13 @@ export function groupContracts<T extends GroupFields>(
   const nextStartOf = (c: T): string | null => {
     const from = c.startDate;
     if (from === null) return null;
-    const later = signed.flatMap((o) => (o !== c && o.staffMemberId === c.staffMemberId && o.startDate !== null && o.startDate > from ? [o.startDate] : []));
+    // 퇴직일 뒤에 시작하는 계약은 적용되지 않으므로 다음 계약이 아니다
+    const retired = retiredOf(c.staffMemberId);
+    const later = signed.flatMap((o) =>
+      o !== c && o.staffMemberId === c.staffMemberId && o.startDate !== null && o.startDate > from && !(retired !== null && o.startDate > retired)
+        ? [o.startDate]
+        : [],
+    );
     return later.sort()[0] ?? null;
   };
   const waiting: T[] = [];

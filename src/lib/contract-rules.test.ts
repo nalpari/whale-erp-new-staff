@@ -288,6 +288,18 @@ test("퇴직 예정: 퇴직일이 오늘 · 뒤면 현재, 이어지는 계약 �
   assert.equal(currentPeriod(current[0])?.next, null);
 });
 
+test("퇴직 예정: 퇴직일이 다음 계약 시작 전날이어도 새 근로계약 적용 줄을 붙이지 않는다", () => {
+  const now = new Date("2026-12-08T03:00:00Z");
+  const items = [
+    item({ contractId: 2, status: "SIGNED", startDate: "2026-12-11", endDate: null }),
+    item({ contractId: 1, status: "SIGNED", startDate: "2026-11-01", endDate: null }),
+  ];
+  const { current, past } = groupContracts(items, now, () => "2026-12-10");
+  assert.deepEqual(past.map((p) => [p.item.contractId, p.endedOn]), [[2, null]]);
+  assert.deepEqual(current.map((e) => [e.item.contractId, e.nextStart, e.appliedEnd]), [[1, null, "2026-12-10"]]);
+  assert.equal(currentPeriod(current[0])?.next, null);
+});
+
 test("현재: 종료일이 다음 계약 시작 전날보다 이르면 다음 계약 줄 없이 계약 기간 그대로", () => {
   const now = new Date("2026-12-08T03:00:00Z");
   const items = [
