@@ -16,10 +16,17 @@ export const NO_TERMS_CHECKED: TermsChecks = { termsService: false, privacy: fal
 /** 필수를 체크하지 않고 넘어가려 할 때 — api 의 400 사유와 같은 뜻이다. */
 export const REQUIRED_TERMS_MISSING = "필수 약관에 동의해 주세요";
 
-export const requiredTermsAgreed = (checks: TermsChecks) => checks.termsService && checks.privacy;
-export const allTermsChecked = (checks: TermsChecks) => STAFF_TERMS.every((terms) => checks[terms.key]);
-/** 「모두 동의합니다」 — 켜면 셋 다, 끄면 셋 다. */
-export const checkAllTerms = (on: boolean): TermsChecks => ({ termsService: on, privacy: on, marketing: on });
+type ShownTerms = readonly { key: StaffTermsKey; required: boolean }[];
+
+/** 화면에 보인 약관 가운데 필수를 모두 켰는지 — 가입 · 첫 동의는 셋, 다시 동의(WHALEERP-818)는 다시 동의할 약관만 보인다. */
+export const requiredTermsAgreed = (checks: TermsChecks, shown: ShownTerms = STAFF_TERMS) =>
+  shown.every((terms) => !terms.required || checks[terms.key]);
+export const allTermsChecked = (checks: TermsChecks, shown: ShownTerms = STAFF_TERMS) => shown.every((terms) => checks[terms.key]);
+/** 「모두 동의합니다」 — 켜면 보인 약관 모두, 끄면 모두. 보이지 않는 약관은 늘 꺼 둔다. */
+export const checkAllTerms = (on: boolean, shown: ShownTerms = STAFF_TERMS): TermsChecks => ({
+  ...NO_TERMS_CHECKED,
+  ...Object.fromEntries(shown.map((terms) => [terms.key, on])),
+});
 
 /**
  * 가입 폼의 체크 칸(켠 칸만 "on")과 화면이 보인 약관 버전(숨은 칸)을 api 본문으로. 필수를 끈 채 · 버전 없이 보내지 않는 것은 액션이 먼저
@@ -44,16 +51,22 @@ export type ShownTermsVersions = { termsServiceVersion: string; privacyVersion: 
 const isVersion = (value: unknown): value is string => typeof value === "string" && value !== "" && value.length <= 64;
 
 /**
- * 홈 약관 동의(`POST /me/terms-agreement`) 본문 — 팝업이 보인 약관 버전 셋과 마케팅. 서버 액션은 누구나 아무 값으로 부를 수 있어
+ * 홈 약관 동의(`POST /me/terms-agreement`) 본문 — 팝업이 보인 약관 버전 셋과 마케팅, 다시 동의면 보인 약관 유형. 서버 액션은 누구나 아무 값으로 부를 수 있어
  * 버전 모양을 다시 본다(맞지 않으면 null). 마케팅은 시행 중인 것이 없을 수 있어 보인 것이 없으면 null 이다.
  */
-export function termsAgreementBody(versions: ShownTermsVersions, marketingAgreed: boolean) {
+export function termsAgreementBody(versions: ShownTermsVersions, marketingAgreed: boolean, reagreementCodes?: readonly string[]) {
   // 서버 액션 인자는 타입과 다르게 올 수 있다(null · 문자열) — 구조 분해 전에 객체인지 본다(PR-Agent)
   if (typeof versions !== "object" || versions === null) return null;
   const { termsServiceVersion, privacyVersion, marketingVersion } = versions;
   if (!isVersion(termsServiceVersion) || !isVersion(privacyVersion)) return null;
   if (marketingVersion !== null && !isVersion(marketingVersion)) return null;
-  return { termsServiceVersion, privacyVersion, marketingVersion, marketingAgreed: marketingAgreed === true };
+  const body = { termsServiceVersion, privacyVersion, marketingVersion, marketingAgreed: marketingAgreed === true };
+  // 다시 동의 팝업이 보인 약관 유형(WHALEERP-818) — api 가 저장하는 순간의 다시 동의할 약관과 견줘, 다르면 409 TERMS_CHANGED 다.
+  // 내 정보(대상)와 약관(버전)을 따로 받는 사이 다른 약관이 시행돼도 보지 않은 약관에 동의가 남지 않는다(#112 리뷰). 첫 동의는 싣지 않는다
+  if (reagreementCodes === undefined) return body;
+  const known: readonly string[] = STAFF_TERMS.map((terms) => terms.code);
+  if (!Array.isArray(reagreementCodes) || !reagreementCodes.every((code) => known.includes(code))) return null;
+  return { ...body, reagreementTermsTypeCodes: [...reagreementCodes] };
 }
 
 /**
@@ -90,6 +103,13 @@ export function shownTermsVersionsOf(items: readonly LoadedTerms[]): ShownTermsV
     marketingVersion: marketing.status === "ok" ? marketing.terms.version : null,
   };
 }
+
+/**
+ * 다시 동의 팝업이 보일 약관(WHALEERP-818) — 내 정보의 `reagreementTermsTypeCodes` 에 든 것만. 마케팅은 선택 약관이라 시행 중인 것을
+ * 받았을 때만 넣는다(체크 묶음도 그때만 줄을 둔다). 비면 팝업을 띄우지 않는다.
+ */
+export const reagreementTermsOf = <T extends LoadedTerms & { code: string; required: boolean }>(items: readonly T[], codes: readonly string[]): T[] =>
+  items.filter((item) => codes.includes(item.code) && (item.required || item.current.status === "ok"));
 
 /**
  * 보인 약관 버전 셋의 키 — 바뀌면(409 TERMS_CHANGED 뒤 새 약관을 받음) 체크를 처음으로 돌린다. 새 약관을 다시 보고 체크하게 해,
