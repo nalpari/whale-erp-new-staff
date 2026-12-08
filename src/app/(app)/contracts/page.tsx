@@ -208,7 +208,8 @@ function ContractRow({
               {applied?.next && (
                 <span className="pl-[88px]">
                   <SubLine>
-                    <span className="font-medium text-staff-primary">{applied.next}</span>
+                    {/* 앞으로 올 일이라 남보라(지금)가 아니라 꺾은선 기본 글자색 */}
+                    {applied.next}
                   </SubLine>
                 </span>
               )}
