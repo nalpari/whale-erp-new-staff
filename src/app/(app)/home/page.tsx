@@ -102,7 +102,7 @@ async function HomeRequests() {
   const profile = popupLoad("profile-home", getMyProfile);
   // 다시 동의할 약관(reagreementTermsTypeCodes, WHALEERP-818 — 재동의를 켠 버전이 시행됨)이 있을 때도 받는다
   const staffTerms = profile.then((me) =>
-    me?.needsTermsAgreement || me?.reagreementTermsTypeCodes.length ? popupLoad("staff-terms-home", getStaffTerms) : null,
+    me?.needsTermsAgreement || me?.reagreementTermsTypeCodes?.length ? popupLoad("staff-terms-home", getStaffTerms) : null,
   );
   const [items, affiliationRequests, types, me, terms, membership] = await Promise.all([
     contracts,
@@ -119,7 +119,8 @@ async function HomeRequests() {
   const versions = terms && shownTermsVersionsOf(terms);
   // 첫 동의는 셋 다, 다시 동의는 다시 동의할 약관만 보인다(보낼 버전은 어느 쪽이든 시행 중인 셋). 보일 것이 없으면 띄우지 않는다
   const reagreement = me?.needsTermsAgreement === false;
-  const termsItems = terms && (reagreement ? reagreementTermsOf(terms, me.reagreementTermsTypeCodes) : terms);
+  // 응답에 그 칸이 없으면(api 가 아직 옛 버전 · 롤백) 대상 없음으로 본다 — 홈이 오류 화면이 되지 않게(#112 리뷰)
+  const termsItems = terms && (reagreement ? reagreementTermsOf(terms, me.reagreementTermsTypeCodes ?? []) : terms);
   return (
     <HomePopups
       terms={termsItems?.length && versions ? { items: termsItems, versions, reagreement } : null}

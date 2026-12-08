@@ -51,16 +51,22 @@ export type ShownTermsVersions = { termsServiceVersion: string; privacyVersion: 
 const isVersion = (value: unknown): value is string => typeof value === "string" && value !== "" && value.length <= 64;
 
 /**
- * 홈 약관 동의(`POST /me/terms-agreement`) 본문 — 팝업이 보인 약관 버전 셋과 마케팅. 서버 액션은 누구나 아무 값으로 부를 수 있어
+ * 홈 약관 동의(`POST /me/terms-agreement`) 본문 — 팝업이 보인 약관 버전 셋과 마케팅, 다시 동의면 보인 약관 유형. 서버 액션은 누구나 아무 값으로 부를 수 있어
  * 버전 모양을 다시 본다(맞지 않으면 null). 마케팅은 시행 중인 것이 없을 수 있어 보인 것이 없으면 null 이다.
  */
-export function termsAgreementBody(versions: ShownTermsVersions, marketingAgreed: boolean) {
+export function termsAgreementBody(versions: ShownTermsVersions, marketingAgreed: boolean, reagreementCodes?: readonly string[]) {
   // 서버 액션 인자는 타입과 다르게 올 수 있다(null · 문자열) — 구조 분해 전에 객체인지 본다(PR-Agent)
   if (typeof versions !== "object" || versions === null) return null;
   const { termsServiceVersion, privacyVersion, marketingVersion } = versions;
   if (!isVersion(termsServiceVersion) || !isVersion(privacyVersion)) return null;
   if (marketingVersion !== null && !isVersion(marketingVersion)) return null;
-  return { termsServiceVersion, privacyVersion, marketingVersion, marketingAgreed: marketingAgreed === true };
+  const body = { termsServiceVersion, privacyVersion, marketingVersion, marketingAgreed: marketingAgreed === true };
+  // 다시 동의 팝업이 보인 약관 유형(WHALEERP-818) — api 가 저장하는 순간의 다시 동의할 약관과 견줘, 다르면 409 TERMS_CHANGED 다.
+  // 내 정보(대상)와 약관(버전)을 따로 받는 사이 다른 약관이 시행돼도 보지 않은 약관에 동의가 남지 않는다(#112 리뷰). 첫 동의는 싣지 않는다
+  if (reagreementCodes === undefined) return body;
+  const known: readonly string[] = STAFF_TERMS.map((terms) => terms.code);
+  if (!Array.isArray(reagreementCodes) || !reagreementCodes.every((code) => known.includes(code))) return null;
+  return { ...body, reagreementTermsTypeCodes: [...reagreementCodes] };
 }
 
 /**

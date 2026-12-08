@@ -107,6 +107,18 @@ test("termsAgreementBody — 보인 버전 셋 · 마케팅. 버전이 비었거
   assert.equal(termsAgreementBody("v1.0" as unknown as typeof versions, false), null);
 });
 
+test("termsAgreementBody — 다시 동의는 보인 약관 유형을 싣는다, 모르는 유형 · 배열이 아니면 null(#112 리뷰)", () => {
+  const versions = { termsServiceVersion: "v1.0", privacyVersion: "v1.1", marketingVersion: null };
+  assert.deepEqual(termsAgreementBody(versions, false, ["STAFF_PRIVACY"]), {
+    ...versions,
+    marketingAgreed: false,
+    reagreementTermsTypeCodes: ["STAFF_PRIVACY"],
+  });
+  assert.equal("reagreementTermsTypeCodes" in (termsAgreementBody(versions, false) ?? {}), false);
+  assert.equal(termsAgreementBody(versions, false, ["LOCATION"]), null);
+  assert.equal(termsAgreementBody(versions, false, "STAFF_PRIVACY" as unknown as string[]), null);
+});
+
 test("termsAgreementFailure — 약관이 바뀐 409 는 사유와 다시 받기, 이미 동의한 409 는 다시 받기만", () => {
   assert.deepEqual(termsAgreementFailure({ status: 409, code: "TERMS_CHANGED", message: "그사이 약관이 바뀌었습니다. 바뀐 약관을 확인하고 다시 동의해 주세요." }), {
     error: "그사이 약관이 바뀌었습니다. 바뀐 약관을 확인하고 다시 동의해 주세요.",

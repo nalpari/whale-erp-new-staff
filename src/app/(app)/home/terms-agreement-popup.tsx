@@ -55,7 +55,8 @@ export function TermsAgreementPopup({
     startTransition(async () => {
       setError(undefined);
       try {
-        const result = await agreeTermsAction(versions, checks.marketing);
+        // 다시 동의면 보인 약관 유형을 함께 보낸다 — 그사이 대상이 바뀌었으면 api 가 409 로 거절하고 홈을 다시 받는다
+        const result = await agreeTermsAction(versions, checks.marketing, reagreement ? terms.map((item) => item.code) : undefined);
         if (!result.ok && result.error) setError(result.error);
       } catch (thrown) {
         unstable_rethrow(thrown);
