@@ -8,6 +8,7 @@ import {
   STAFF_TERMS,
   allTermsChecked,
   checkAllTerms,
+  reagreementTermsOf,
   requiredTermsAgreed,
   shownTermsVersionsOf,
   signupTermsBody,
@@ -39,6 +40,28 @@ test("모두 동의 — 켜면 셋 다, 끄면 셋 다. 셋이 다 켜져야 모
   assert.deepEqual(checkAllTerms(false), NO_TERMS_CHECKED);
   assert.equal(allTermsChecked({ termsService: true, privacy: true, marketing: false }), false);
   assert.equal(allTermsChecked(checkAllTerms(true)), true);
+});
+
+test("다시 동의(WHALEERP-818) — 보인 약관만 본다: 필수 판정 · 모두 동의 · 보이지 않는 약관은 꺼 둔다", () => {
+  const privacyOnly = STAFF_TERMS.filter((terms) => terms.key === "privacy");
+  assert.equal(requiredTermsAgreed({ termsService: false, privacy: true, marketing: false }, privacyOnly), true);
+  assert.equal(requiredTermsAgreed(NO_TERMS_CHECKED, privacyOnly), false);
+  const marketingOnly = STAFF_TERMS.filter((terms) => terms.key === "marketing");
+  assert.equal(requiredTermsAgreed(NO_TERMS_CHECKED, marketingOnly), true);
+  assert.deepEqual(checkAllTerms(true, privacyOnly), { termsService: false, privacy: true, marketing: false });
+  assert.equal(allTermsChecked({ termsService: false, privacy: true, marketing: false }, privacyOnly), true);
+});
+
+test("reagreementTermsOf — 다시 동의할 유형만, 마케팅은 시행 중인 것을 받았을 때만", () => {
+  const ok = { status: "ok" as const, terms: { version: "v1.1" } };
+  const items = STAFF_TERMS.map((terms) => ({ ...terms, current: ok }));
+  assert.deepEqual(
+    reagreementTermsOf(items, ["STAFF_PRIVACY", "MARKETING"]).map((item) => item.key),
+    ["privacy", "marketing"],
+  );
+  const noMarketing = STAFF_TERMS.map((terms) => ({ ...terms, current: terms.key === "marketing" ? { status: "missing" as const } : ok }));
+  assert.deepEqual(reagreementTermsOf(noMarketing, ["MARKETING"]), []);
+  assert.deepEqual(reagreementTermsOf(items, []), []);
 });
 
 test("signupTermsBody — 켠 칸(on)만 true, 빠진 칸은 false 로 늘 셋을 싣고, 화면이 보인 버전 셋을 함께 싣는다", () => {
@@ -82,6 +105,18 @@ test("termsAgreementBody — 보인 버전 셋 · 마케팅. 버전이 비었거
   // 서버 액션은 누구나 아무 값으로 부를 수 있다 — 객체가 아니면 던지지 않고 null
   assert.equal(termsAgreementBody(null as unknown as typeof versions, false), null);
   assert.equal(termsAgreementBody("v1.0" as unknown as typeof versions, false), null);
+});
+
+test("termsAgreementBody — 다시 동의는 보인 약관 유형을 싣는다, 모르는 유형 · 배열이 아니면 null(#112 리뷰)", () => {
+  const versions = { termsServiceVersion: "v1.0", privacyVersion: "v1.1", marketingVersion: null };
+  assert.deepEqual(termsAgreementBody(versions, false, ["STAFF_PRIVACY"]), {
+    ...versions,
+    marketingAgreed: false,
+    reagreementTermsTypeCodes: ["STAFF_PRIVACY"],
+  });
+  assert.equal("reagreementTermsTypeCodes" in (termsAgreementBody(versions, false) ?? {}), false);
+  assert.equal(termsAgreementBody(versions, false, ["LOCATION"]), null);
+  assert.equal(termsAgreementBody(versions, false, "STAFF_PRIVACY" as unknown as string[]), null);
 });
 
 test("termsAgreementFailure — 약관이 바뀐 409 는 사유와 다시 받기, 이미 동의한 409 는 다시 받기만", () => {

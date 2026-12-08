@@ -9,7 +9,7 @@ import { TermsContent } from "@/app/(app)/me/terms-content";
 
 /**
  * 직원 앱 약관 동의 묶음(운영 정책 ACC-23, WHALEERP-774) — 「모두 동의합니다」와 약관마다 체크 칸 · [보기]. 가입 화면과 홈 약관 동의 팝업이
- * 같이 쓴다. 체크 칸 이름은 api 칸 이름(termsServiceAgreed · privacyAgreed · marketingAgreed)이라 가입 폼에 그대로 실린다. 「보기」는 지금
+ * 같이 쓴다. 팝업이 다시 동의(WHALEERP-818)로 뜨면 `terms` 에 다시 동의할 약관만 온다. 체크 칸 이름은 api 칸 이름(termsServiceAgreed · privacyAgreed · marketingAgreed)이라 가입 폼에 그대로 실린다. 「보기」는 지금
  * 시행 중인 약관 본문을 시트로 보인다. 시행 중인 마케팅 약관이 없으면(선택 약관, 운영자가 끔) 그 줄을 두지 않는다 — api 도 남기지 않는다.
  * 묶음에 data-field-anchor="terms" 와 숨은 칸을 둬, 필수를 빼고 제출하면 화면이 여기로 초점을 옮긴다(use-field-check).
  */
@@ -31,10 +31,8 @@ export function TermsChecklist({
   // null 로 가 api 가 409 TERMS_CHANGED 로 거절할 수 있다 — 화면을 다시 받아 그때 받은 약관으로 다시 그린다
   const shown = terms.filter((item) => item.required || item.current.status === "ok");
   const opened = shown.find((item) => item.key === viewing);
-  const hidesMarketing = !shown.some((item) => item.key === "marketing");
-  // 보이지 않는 마케팅 줄은 「모두 동의」에서도 뺀다
-  const visibleChecks = hidesMarketing ? { ...checks, marketing: true } : checks;
-  const toggleAll = (on: boolean) => onChange(hidesMarketing ? { ...checkAllTerms(on), marketing: false } : checkAllTerms(on));
+  // 보이지 않는 줄(시행 중인 것이 없는 마케팅 · 다시 동의에서 빠진 약관)은 「모두 동의」에서도 뺀다
+  const toggleAll = (on: boolean) => onChange(checkAllTerms(on, shown));
   return (
     <div className="flex flex-col gap-[4px]" data-field-anchor="terms">
       <input type="hidden" name="terms" value="" />
@@ -44,11 +42,14 @@ export function TermsChecklist({
       {terms.map((item) => (
         <input key={item.key} type="hidden" name={`${item.key}Version`} value={item.current.status === "ok" ? item.current.terms.version : ""} />
       ))}
-      <div className="border-b border-staff-border-light pb-[4px]">
-        <CheckBox name="termsAll" checked={allTermsChecked(visibleChecks)} onChange={toggleAll}>
-          모두 동의합니다
-        </CheckBox>
-      </div>
+      {/* 한 줄뿐이면(다시 동의할 약관이 하나) 「모두 동의」를 두지 않는다 */}
+      {shown.length > 1 && (
+        <div className="border-b border-staff-border-light pb-[4px]">
+          <CheckBox name="termsAll" checked={allTermsChecked(checks, shown)} onChange={toggleAll}>
+            모두 동의합니다
+          </CheckBox>
+        </div>
+      )}
       {shown.map((item) => (
         <div key={item.key} className="flex items-center justify-between gap-[8px]">
           <CheckBox name={`${item.key}Agreed`} checked={checks[item.key]} onChange={(on) => onChange({ ...checks, [item.key]: on })}>

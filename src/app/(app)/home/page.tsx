@@ -8,7 +8,7 @@ import { getContracts } from "@/lib/contracts";
 import { getCurrentMembership } from "@/lib/current-membership";
 import { getEnumOrEmpty, labelOf } from "@/lib/enums";
 import { getMyAffiliationRequests, getMyProfile, getStaffTerms } from "@/lib/my-profile";
-import { shownTermsVersionsOf } from "@/lib/staff-terms";
+import { reagreementTermsOf, shownTermsVersionsOf } from "@/lib/staff-terms";
 import { hqReconsentOf } from "@/lib/profile";
 import { requireSession } from "@/lib/session";
 import { signRequestOf } from "@/lib/sign-request";
@@ -100,7 +100,10 @@ async function HomeRequests() {
   );
   // 내 정보 — 사업자 제공 다시 동의와 약관 동의 필요(ACC-23, WHALEERP-774)를 함께 본다. 약관이 필요할 때만 약관 셋을 받는다
   const profile = popupLoad("profile-home", getMyProfile);
-  const staffTerms = profile.then((me) => (me?.needsTermsAgreement ? popupLoad("staff-terms-home", getStaffTerms) : null));
+  // 다시 동의할 약관(reagreementTermsTypeCodes, WHALEERP-818 — 재동의를 켠 버전이 시행됨)이 있을 때도 받는다
+  const staffTerms = profile.then((me) =>
+    me?.needsTermsAgreement || me?.reagreementTermsTypeCodes?.length ? popupLoad("staff-terms-home", getStaffTerms) : null,
+  );
   const [items, affiliationRequests, types, me, terms, membership] = await Promise.all([
     contracts,
     getMyAffiliationRequests(),
@@ -114,9 +117,13 @@ async function HomeRequests() {
   const hqSharing = me?.hqSharingConsent ?? null;
   // 필수 약관을 받지 못했으면(설정 · 잠시 실패) 이번에는 띄우지 않는다 — 다음에 홈을 열 때 다시 묻는다
   const versions = terms && shownTermsVersionsOf(terms);
+  // 첫 동의는 셋 다, 다시 동의는 다시 동의할 약관만 보인다(보낼 버전은 어느 쪽이든 시행 중인 셋). 보일 것이 없으면 띄우지 않는다
+  const reagreement = me?.needsTermsAgreement === false;
+  // 응답에 그 칸이 없으면(api 가 아직 옛 버전 · 롤백) 대상 없음으로 본다 — 홈이 오류 화면이 되지 않게(#112 리뷰)
+  const termsItems = terms && (reagreement ? reagreementTermsOf(terms, me.reagreementTermsTypeCodes ?? []) : terms);
   return (
     <HomePopups
-      terms={terms && versions ? { items: terms, versions } : null}
+      terms={termsItems?.length && versions ? { items: termsItems, versions, reagreement } : null}
       sign={
         sign && {
           key: sign.key,
