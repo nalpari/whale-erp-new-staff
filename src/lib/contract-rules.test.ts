@@ -258,7 +258,34 @@ test("현재: 계약 종료일 · 근무 종료일이 지난 서명 완료는 �
   ];
   const { current, past } = groupContracts(items, now);
   assert.deepEqual(current.map((e) => [e.item.contractId, e.appliedEnd]), [[2, "2026-12-08"]]);
-  assert.deepEqual(past.map((p) => [p.item.contractId, p.endedOn]), [[1, "2026-12-07"], [3, "2026-12-05"]]);
+  assert.deepEqual(past.map((p) => [p.item.contractId, p.endedOn]), [[1, "2026-12-07"], [3, null]]);
+});
+
+test("퇴직: 시작 뒤 퇴직은 지난 쪽이되 계약 종료로 덮지 않고, 시작 전 퇴직은 적용된 적 없어 지난 쪽", () => {
+  const now = new Date("2026-12-08T03:00:00Z");
+  const retired = (id: number) => (id === 5 ? "2026-12-05" : null);
+  const items = [
+    // 다음 계약(12-15) 시작 전에 퇴직 — api 는 근무 종료일을 주지 않는다
+    item({ contractId: 2, status: "SIGNED", startDate: "2026-12-15", endDate: null, workEndDate: null }),
+    // 시작 뒤 퇴직 — api 가 근무 종료일(퇴직일)을 준다
+    item({ contractId: 1, status: "SIGNED", startDate: "2026-11-01", endDate: null, workEndDate: "2026-12-05" }),
+  ];
+  const { current, past } = groupContracts(items, now, retired);
+  assert.deepEqual(current, []);
+  assert.deepEqual(past.map((p) => [p.item.contractId, p.endedOn]), [[2, null], [1, null]]);
+});
+
+test("퇴직 예정: 퇴직일이 오늘 · 뒤면 현재, 이어지는 계약 줄 대신 계약 기간 그대로", () => {
+  const now = new Date("2026-12-08T03:00:00Z");
+  const items = [
+    item({ contractId: 2, status: "SIGNED", startDate: "2026-12-20", endDate: null }),
+    item({ contractId: 1, status: "SIGNED", startDate: "2026-11-01", endDate: null }),
+  ];
+  const { current, past } = groupContracts(items, now, () => "2026-12-10");
+  // 12-20 계약은 퇴직(12-10) 뒤라 적용되지 않는다
+  assert.deepEqual(past.map((p) => [p.item.contractId, p.endedOn]), [[2, null]]);
+  assert.deepEqual(current.map((e) => [e.item.contractId, e.appliedEnd]), [[1, "2026-12-10"]]);
+  assert.equal(currentPeriod(current[0])?.next, null);
 });
 
 test("현재: 종료일이 다음 계약 시작 전날보다 이르면 다음 계약 줄 없이 계약 기간 그대로", () => {

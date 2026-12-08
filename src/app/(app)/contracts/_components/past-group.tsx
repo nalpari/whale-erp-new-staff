@@ -5,7 +5,8 @@ import { MaskIcon } from "@/components/common";
 
 // 「지난 근로계약서」 묶음 — 처음엔 접어 두고 건수만 보인다. 누르면 펼친다(2026-12-08 사용자 지정). 평소에는 「현재 근로계약서」만 눈에
 // 들어오게 하려는 것이다. 펼친 상태는 이 탭(sessionStorage)에 근무지별로 기억해, 지난 계약서를 열어 보고 돌아와도 펼친 채다(LST-04).
-// 서버 화면은 늘 접힌 채 그리고, 기억이 있으면 화면에 그리기 전에(useLayoutEffect) 펼친다. 근무지가 바뀌면 그 근무지의 기억을 따른다.
+// 서버 화면은 늘 접힌 채 그리고, 기억이 있으면 펼친다(useLayoutEffect — 앱 안에서 이동해 오면 그리기 전에 펼치고, 새로 고침 · 직접
+// 접속이면 서버 화면이 먼저 보인 뒤 펼친다). 근무지가 바뀌면 그 근무지의 기억을 따른다.
 export function PastGroup({ count, memoryKey, children }: { count: number; memoryKey: string; children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const key = `contracts-past-open:${memoryKey}`;

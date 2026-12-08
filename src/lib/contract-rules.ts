@@ -204,7 +204,7 @@ export type CurrentContract<T> = {
   upcoming: boolean;
   /** 같은 소속(staffMemberId)에 이어지는 다음 서명 완료 계약의 시작일. 없으면 null */
   nextStart: string | null;
-  /** 실제로 적용되는 마지막 날 — 계약 종료일 · 다음 계약 시작 전날 · 근무 종료일 중 이른 날. 끝이 없으면 null */
+  /** 실제로 적용되는 마지막 날 — 계약 종료일 · 다음 계약 시작 전날 · 근무 종료일 · 퇴직일 중 이른 날. 끝이 없으면 null */
   appliedEnd: string | null;
 };
 
@@ -212,8 +212,9 @@ export type CurrentContract<T> = {
 export type PastContract<T> = {
   item: T;
   /**
-   * 서명 완료인데 적용이 이미 끝난 계약(다음 계약이 시작됐거나 종료일 · 근무 종료일이 지났는데 하루 배치가 아직 종료하지 않음)의
-   * 적용 마지막 날. 화면은 배치 뒤 「계약 종료」와 같은 모양(근무 기간 시작일 – 이날)으로 그린다. 그 밖은 null
+   * 서명 완료인데 하루 배치가 곧 종료할 계약(계약 종료일이 지났거나 이어지는 재계약이 시작됨 — 배치가 닫는 두 경우)의 적용 마지막 날.
+   * 화면은 배치 뒤 「계약 종료」와 같은 모양(근무 기간 시작일 – 이날)으로 그린다. 그 밖은 null — 퇴직으로 끝난 서명 완료는 배치가
+   * 닫지 않아 api 상태(서명 완료 · 근무 기간 퇴직일까지)가 상세와 같으므로 그대로 둔다
    */
   endedOn: string | null;
 };
@@ -226,10 +227,14 @@ export type PastContract<T> = {
  *   계약)로 정렬하므로 적용이 끝난 서명 완료 · 서명할 수 없는 서명 대기가 끝난 계약 위에 올 수 있다.
  * 재계약해도 api 는 앞 계약의 서명한 종료일을 바꾸지 않고(CTR-11) 다음 계약이 시작된 뒤 하루 배치로 종료한다 — 그래서 같은
  * 소속의 다음 서명 완료 계약 시작 전날을 적용이 끝나는 날로 보고, 배치 전이라도 그날이 지났으면 지난 계약으로 둔다.
+ * 퇴직은 서명 완료를 닫지 않고, api 는 계약 시작 전에 퇴직한 레코드에 근무 종료일을 주지 않는다 — 그래서 소속의 퇴직일
+ * (retiredOf, `GET /me/memberships?includeRetired=true`)도 적용 끝으로 본다. 적용 끝이 시작일보다 앞서면(시작 전 퇴직) 적용된 적이
+ * 없어 지난 쪽이다. 퇴직일을 받지 못하면(retiredOf 없음) 근무 종료일까지만 본다.
  */
 export function groupContracts<T extends GroupFields>(
   items: readonly T[],
   now: Date,
+  retiredOf: (staffMemberId: number) => string | null = () => null,
 ): { waiting: T[]; current: CurrentContract<T>[]; past: PastContract<T>[] } {
   const today = kstToday(now);
   const signed = items.filter((c) => phaseOf(c, now) === "SIGNED");
@@ -253,10 +258,16 @@ export function groupContracts<T extends GroupFields>(
       continue;
     }
     const nextStart = nextStartOf(c);
-    const ends = [c.endDate, nextStart && dayBefore(nextStart), c.workEndDate].filter((d): d is string => !!d).sort();
-    const appliedEnd = ends[0] ?? null;
-    if (appliedEnd !== null && appliedEnd < today) past.push({ item: c, endedOn: appliedEnd });
-    else current.push({ item: c, upcoming: c.startDate !== null && c.startDate > today, nextStart, appliedEnd });
+    const earliest = (...dates: (string | null)[]) => dates.filter((d): d is string => !!d).sort()[0] ?? null;
+    // 배치가 닫는 끝(계약 종료일 · 재계약 시작 전날)과 퇴직으로 끝나는 끝(근무 종료일 · 퇴직일)
+    const batchEnd = earliest(c.endDate, nextStart && dayBefore(nextStart));
+    const retiredEnd = earliest(c.workEndDate, retiredOf(c.staffMemberId));
+    const appliedEnd = earliest(batchEnd, retiredEnd);
+    const neverApplied = appliedEnd !== null && c.startDate !== null && appliedEnd < c.startDate;
+    if (appliedEnd !== null && (appliedEnd < today || neverApplied)) {
+      const closedByBatch = !neverApplied && batchEnd === appliedEnd;
+      past.push({ item: c, endedOn: closedByBatch ? appliedEnd : null });
+    } else current.push({ item: c, upcoming: c.startDate !== null && c.startDate > today, nextStart, appliedEnd });
   }
   // 시작일이 늦은 계약이 위 — 적용 예정이 적용 중 위에 온다(시작일이 같으면 api 순서)
   current.sort((a, b) => (b.item.startDate ?? "").localeCompare(a.item.startDate ?? ""));

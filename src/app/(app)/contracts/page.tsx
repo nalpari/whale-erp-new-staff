@@ -19,6 +19,7 @@ import {
 } from "@/lib/contract-rules";
 import { getContracts, type ContractListItem } from "@/lib/contracts";
 import { getEnumOrEmpty, labelOf, type EnumValue } from "@/lib/enums";
+import { getMyMemberships } from "@/lib/my-profile";
 import { kstDateLabel } from "@/lib/profile";
 import { requireSession } from "@/lib/session";
 import { WorkplaceBox } from "@/app/_components/workplace-box";
@@ -39,10 +40,12 @@ export const metadata: Metadata = { title: "근로계약 · Whale ERP" };
 export default async function ContractsPage({ searchParams }: PageProps<"/contracts">) {
   await requireSession();
   const storeId = parseId((await searchParams).store);
-  const [all, statuses] = await Promise.all([getContracts(), getEnumOrEmpty("ContractStatus")]);
+  // 퇴직은 서명 완료 계약을 닫지 않아 소속의 퇴직일로 현재 · 지난을 가른다. 받지 못하면(5xx · 연결 실패) 근무 종료일까지만 본다
+  const [all, statuses, memberships] = await Promise.all([getContracts(), getEnumOrEmpty("ContractStatus"), getMyMemberships(true)]);
+  const retiredDates = new Map((memberships?.items ?? []).map((m) => [m.staffMemberId, m.retiredDate]));
   const items = storeId === null ? all : all.filter((c) => c.storeId === storeId);
   const now = new Date();
-  const { waiting, current, past } = groupContracts(items, now);
+  const { waiting, current, past } = groupContracts(items, now, (staffMemberId) => retiredDates.get(staffMemberId) ?? null);
   // 내 근무지에서 왔으면 그리로 돌아간다. 데모 목록의 뒤로 가기는 홈이다.
   // 근무지별 목록에서 돌아가면 내 근무지 「전체」로 — 기본 「근무 중」이면 퇴직한 근무지가 안 보인다(2026-11-25 리뷰)
   const backHref = storeId === null ? "/home" : "/me/memberships?status=all";
