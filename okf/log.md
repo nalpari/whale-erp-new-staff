@@ -1,6 +1,7 @@
 # Bundle history
 
 ## 2026-12-08
+* **Update**: [Naming](/conventions/naming.md) — 급여 항목 코드 지급 11 이름을 법 용어로(WHALEERP-811, PL-KMIP89 PAY-02): 연장수당 · 야간수당 · 휴일근무수당 · 추가근무수당 → 연장근로수당 · 야간근로수당 · 휴일근로수당 · 추가근로수당. 급여 안내 시트 「자동 계산 항목」 문구도 같이 고쳤다. api 타입은 이번 이름 변경의 주석만 반영했다.
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 약관 다시 동의 리뷰 반영(#112): 내 정보 응답에 `reagreementTermsTypeCodes` 가 없어도 홈이 오류가 되지 않게 하고, 다시 동의 요청에 팝업이 보인 약관 유형을 싣는다.
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 약관 다시 동의(WHALEERP-818): 홈 약관 동의 팝업이 내 정보의 `reagreementTermsTypeCodes`(재동의를 켠 버전이 시행됨)가 있으면 그 약관만 보이며 다시 동의를 받는다. 마케팅은 이전 버전에 동의했던 직원에게만, 위치는 홈 팝업 그대로(2026-12-08 재영). `api-types.d.ts` 를 api main 기준으로 다시 만들었다.
 
