@@ -25,7 +25,7 @@ type Rows = { label: string; value: string; sub?: string }[];
 type Sheet = "terms" | "sign" | "affiliation" | "reconsent";
 
 /**
- * 홈 위 팝업 넷 — 약관 동의(ACC-23, WHALEERP-774), 서명 요청(WHALEERP-148), 근무지 추가 요청(144), 사업자 제공 다시 동의(ATT-30 v252).
+ * 홈 위 팝업 넷 — 약관 동의(ACC-23, WHALEERP-774 · 다시 동의 818), 서명 요청(WHALEERP-148), 근무지 추가 요청(144), 사업자 제공 다시 동의(ATT-30 v252).
  * 한 번에 하나만, 약관 동의 → 서명 요청 → 근무지 추가 요청 → 다시 동의 순이다(순서의 근거는 home/page.tsx 의 HomeRequests). 약관 동의는
  * 닫을 수 없어 동의할 때까지 다른 팝업이 뜨지 않는다. 규칙은 셋이다.
  * - 보고 있는 시트는 그대로 둔다 — 그사이 다른 쪽 기억이 지워지거나 홈을 다시 받아도, 닫을(「나중에 하기」 · 가기) 때까지.
@@ -41,8 +41,8 @@ export function HomePopups({
   affiliation,
   reconsent,
 }: {
-  /** 약관 동의가 필요하면 약관 셋과 팝업이 보인 버전 */
-  terms: { items: StaffTermsItem[]; versions: ShownTermsVersions } | null;
+  /** 약관 동의가 필요하면 보일 약관(첫 동의는 셋, 다시 동의(WHALEERP-818)는 다시 동의할 약관만)과 시행 중인 버전 셋 */
+  terms: { items: StaffTermsItem[]; versions: ShownTermsVersions; reagreement: boolean } | null;
   sign: { key: string; href: string; rows: Rows } | null;
   affiliation: PopupSummary | null;
   /** 다시 동의가 필요하면 팝업이 보이는 문구 버전(닫을 때 기억) */
@@ -115,7 +115,7 @@ export function HomePopups({
 
   return (
     <>
-      {keptTerms && <TermsAgreementPopup open={next === "terms"} terms={keptTerms.items} versions={keptTerms.versions} />}
+      {keptTerms && <TermsAgreementPopup open={next === "terms"} terms={keptTerms.items} versions={keptTerms.versions} reagreement={keptTerms.reagreement} />}
       {sign && <SignRequestSheet open={next === "sign"} requestKey={sign.key} href={sign.href} rows={sign.rows} />}
       {affiliation && <AffiliationPopup open={next === "affiliation"} summary={affiliation} />}
       {keptReconsent && <HqReconsentPopup open={next === "reconsent"} reconsentKey={keptReconsent.key} />}
