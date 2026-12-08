@@ -15,6 +15,7 @@ import {
   statusTone,
   upcomingStartText,
   type CurrentContract,
+  type PastContract,
 } from "@/lib/contract-rules";
 import { getContracts, type ContractListItem } from "@/lib/contracts";
 import { getEnumOrEmpty, labelOf, type EnumValue } from "@/lib/enums";
@@ -31,7 +32,8 @@ export const metadata: Metadata = { title: "근로계약 · Whale ERP" };
 // 그 근무지 계약서만 보인다(ME-7 · TAX-8). api 에 점포로 거르는 칸이 없어 여기서 storeId 로 거른다.
 // 정돈 시안 ⑮(2026-11-20 사용자 지정): 흰 바탕, 근무지에서 왔으면 맨 위 근무지 상자. 묶음은 오늘 기준 셋(2026-12-08 사용자 지정) —
 // 「서명 대기 근로계약서」(있을 때만, 연회색 상자) · 「현재 근로계약서」(적용 중은 남보라 테두리, 시작 전은 「적용 예정」 연회색 상자) ·
-// 「지난 근로계약서」(처음엔 접힘, 흰 상자). 재계약으로 이어지는 앞 계약은 「적용 기간」 – 다음 계약 시작 전날과 「…부터 새 근로계약 적용」. 상자마다 제목 · 상태 배지 · 꺾쇠, 아래 이름 · 값 줄(계약 기간 · 서명 기한 · 서명일),
+// 「지난 근로계약서」(처음엔 접힘, 흰 상자). 재계약으로 이어지는 앞 계약은 「적용 기간」 – 다음 계약 시작 전날과 「…부터 새 근로계약 적용」.
+// 상자마다 제목 · 배지(묶음마다 다르다 — ContractRow) · 꺾쇠, 아래 이름 · 값 줄(계약 기간 · 서명 기한 · 서명일),
 // 남은 날은 둥근 꺾은선(7일 이내면 강조색, CON-4). 서명은 상세에서 내용을 보고 한다 — 목록에 서명 버튼을 두지 않는다.
 // 데모 빈 상태의 「관리자에게 문의하기」 버튼은 문의 api 가 없어 두지 않고 문의 방법만 적는다.
 export default async function ContractsPage({ searchParams }: PageProps<"/contracts">) {
@@ -48,6 +50,10 @@ export default async function ContractsPage({ searchParams }: PageProps<"/contra
   const row = (c: ContractListItem, kind: "waiting" | "past") => (
     <ContractRow key={c.contractId} c={c} kind={kind} now={now} query={query} inStore={storeId !== null} statuses={statuses} />
   );
+  // 서명 완료인데 적용이 끝났고 하루 배치가 아직 종료하지 않은 계약은 배치 뒤 모양(계약 종료 · 근무 기간 시작일 – 끝난 날)으로 그린다 —
+  // 같은 계약이 하루 사이 「서명 완료 · 기간 정함 없음」에서 「계약 종료」로 바뀌어 보이지 않게
+  const pastRow = ({ item, endedOn }: PastContract<ContractListItem>) =>
+    row(endedOn === null ? item : { ...item, status: "ENDED", workEndDate: endedOn }, "past");
   const currentRow = (entry: CurrentContract<ContractListItem>) => (
     <ContractRow
       key={entry.item.contractId}
@@ -85,7 +91,7 @@ export default async function ContractsPage({ searchParams }: PageProps<"/contra
           {current.length > 0 && <Group title="현재 근로계약서" count={current.length}>{current.map(currentRow)}</Group>}
           {past.length > 0 && (
             <PastGroup count={past.length} memoryKey={storeId === null ? "all" : String(storeId)}>
-              {past.map((c) => row(c, "past"))}
+              {past.map(pastRow)}
             </PastGroup>
           )}
         </>
@@ -111,7 +117,7 @@ function Group({ title, count, children }: { title: string; count: number; child
   );
 }
 
-/** 이름 · 값 한 줄 — 이름 64px 흐림, 값 14px. */
+/** 이름 · 값 한 줄 — 이름 76px 흐림, 값 14px. */
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <span className="flex gap-[12px] text-[14px]">
@@ -195,12 +201,17 @@ function ContractRow({
           </span>
         </span>
         <span className="flex flex-col gap-[6px]">
-          {period && <Row label={period.label}>{period.text}</Row>}
-          {applied?.next && (
-            <span className="pl-[88px]">
-              <SubLine>
-                <span className="font-medium text-staff-primary">{applied.next}</span>
-              </SubLine>
+          {/* 다음 계약 줄은 서명 기한 · 남은 날처럼 기간 줄에 2px 로 붙인다 */}
+          {period && (
+            <span className="flex flex-col gap-[2px]">
+              <Row label={period.label}>{period.text}</Row>
+              {applied?.next && (
+                <span className="pl-[88px]">
+                  <SubLine>
+                    <span className="font-medium text-staff-primary">{applied.next}</span>
+                  </SubLine>
+                </span>
+              )}
             </span>
           )}
           {kind === "upcoming" && c.startDate && <Row label="적용 시작">{upcomingStartText(c.startDate, now)}</Row>}

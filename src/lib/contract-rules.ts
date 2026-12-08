@@ -1,6 +1,7 @@
 // 근로계약서 화면 규칙과 문구(WHALEERP-146). 상태 없는 순수 함수만 둔다 — 가져오기는 contracts.ts 다.
 // node --test 가 직접 읽으므로 값 import 는 같은 폴더의 순수 모듈(.ts 확장자)만 둔다.
-import { KST_OFFSET_MS, kstDateLabel, kstDateTimeLabel } from "./profile.ts";
+import { addDays, kstToday } from "./attendance-history.ts";
+import { KST_OFFSET_MS, dateLabel, kstDateLabel, kstDateTimeLabel } from "./profile.ts";
 import type { ContractArticle, ContractBlock, ContractDetail, ContractDocument, ContractListItem, ContractStatus } from "./contracts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -191,10 +192,8 @@ export function statusTone(phase: ContractPhase): "warning" | "success" | "dange
 /** 처리가 끝난 계약 — 다시 서명 · 거부할 수 없고 읽기만 한다. 날인할 수 있는 서명 대기 · 수정 요청만 아직 진행 중이다. */
 export const isFinished = (phase: ContractPhase) => phase !== "PENDING_SIGNATURE" && phase !== "CORRECTION_REQUESTED";
 
-/** 지금 한국 날짜 「2026-12-08」. */
-const kstTodayOf = (now: Date) => new Date(now.getTime() + KST_OFFSET_MS).toISOString().slice(0, 10);
 /** 달력 날짜(YYYY-MM-DD)의 하루 전. */
-const dayBefore = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10);
+const dayBefore = (date: string) => addDays(date, -1);
 
 type GroupFields = PhaseFields & Pick<ContractListItem, "staffMemberId" | "startDate" | "endDate" | "workEndDate">;
 
@@ -209,16 +208,30 @@ export type CurrentContract<T> = {
   appliedEnd: string | null;
 };
 
+/** 「지난 근로계약서」 묶음의 한 장. */
+export type PastContract<T> = {
+  item: T;
+  /**
+   * 서명 완료인데 적용이 이미 끝난 계약(다음 계약이 시작됐거나 종료일 · 근무 종료일이 지났는데 하루 배치가 아직 종료하지 않음)의
+   * 적용 마지막 날. 화면은 배치 뒤 「계약 종료」와 같은 모양(근무 기간 시작일 – 이날)으로 그린다. 그 밖은 null
+   */
+  endedOn: string | null;
+};
+
 /**
  * 목록 묶음 셋(2026-12-08 사용자 지정) — 오늘(한국 날짜) 기준.
  * - waiting: 서명 대기(날인할 수 있는 서명 대기 · 수정 요청). api 순서(기한이 급한 순) 그대로.
  * - current: 서명 완료 중 적용이 끝나지 않은 계약. 시작 전이면 「적용 예정」이고, 시작일이 늦은 것이 위다.
- * - past: 그 밖(계약 종료 · 거절 · 만료 · 서명 불가)과 적용이 끝난 서명 완료. api 순서(근무 종료일이 늦은 순) 그대로.
+ * - past: 그 밖(계약 종료 · 거절 · 만료 · 서명 불가)과 적용이 끝난 서명 완료. api 순서대로 넣는다 — api 는 구간별(서명 완료 → 끝난
+ *   계약)로 정렬하므로 적용이 끝난 서명 완료 · 서명할 수 없는 서명 대기가 끝난 계약 위에 올 수 있다.
  * 재계약해도 api 는 앞 계약의 서명한 종료일을 바꾸지 않고(CTR-11) 다음 계약이 시작된 뒤 하루 배치로 종료한다 — 그래서 같은
  * 소속의 다음 서명 완료 계약 시작 전날을 적용이 끝나는 날로 보고, 배치 전이라도 그날이 지났으면 지난 계약으로 둔다.
  */
-export function groupContracts<T extends GroupFields>(items: readonly T[], now: Date): { waiting: T[]; current: CurrentContract<T>[]; past: T[] } {
-  const today = kstTodayOf(now);
+export function groupContracts<T extends GroupFields>(
+  items: readonly T[],
+  now: Date,
+): { waiting: T[]; current: CurrentContract<T>[]; past: PastContract<T>[] } {
+  const today = kstToday(now);
   const signed = items.filter((c) => phaseOf(c, now) === "SIGNED");
   const nextStartOf = (c: T): string | null => {
     const from = c.startDate;
@@ -228,7 +241,7 @@ export function groupContracts<T extends GroupFields>(items: readonly T[], now: 
   };
   const waiting: T[] = [];
   const current: CurrentContract<T>[] = [];
-  const past: T[] = [];
+  const past: PastContract<T>[] = [];
   for (const c of items) {
     const phase = phaseOf(c, now);
     if (!isFinished(phase)) {
@@ -236,13 +249,13 @@ export function groupContracts<T extends GroupFields>(items: readonly T[], now: 
       continue;
     }
     if (phase !== "SIGNED") {
-      past.push(c);
+      past.push({ item: c, endedOn: null });
       continue;
     }
     const nextStart = nextStartOf(c);
     const ends = [c.endDate, nextStart && dayBefore(nextStart), c.workEndDate].filter((d): d is string => !!d).sort();
     const appliedEnd = ends[0] ?? null;
-    if (appliedEnd !== null && appliedEnd < today) past.push(c);
+    if (appliedEnd !== null && appliedEnd < today) past.push({ item: c, endedOn: appliedEnd });
     else current.push({ item: c, upcoming: c.startDate !== null && c.startDate > today, nextStart, appliedEnd });
   }
   // 시작일이 늦은 계약이 위 — 적용 예정이 적용 중 위에 온다(시작일이 같으면 api 순서)
@@ -266,8 +279,8 @@ export function currentPeriod(
 
 /** 적용 예정 상자의 「적용 시작」 값 「2026년 12월 9일 (내일)」 — 내일이면 「(내일)」을 붙인다. */
 export function upcomingStartText(startDate: string, now: Date): string {
-  const label = kstDateLabel(`${startDate}T00:00:00+09:00`);
-  return dayBefore(startDate) === kstTodayOf(now) ? `${label} (내일)` : label;
+  const label = dateLabel(startDate);
+  return dayBefore(startDate) === kstToday(now) ? `${label} (내일)` : label;
 }
 
 /** 경로의 계약 번호 · 주소의 점포 번호. api 의 id 는 integer 라 1..2147483647 밖은 없는 것으로 본다. */
