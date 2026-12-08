@@ -8,7 +8,9 @@ import {
   daysLeftText,
   deadlineOf,
   deadlineText,
+  currentPeriod,
   groupContracts,
+  upcomingStartText,
   phaseLabel,
   phaseOf,
   articleLayout,
@@ -169,32 +171,93 @@ test("목록 종료일 — 기간 줄이 없는 종료만 닫힌 날(processedAt
   assert.equal(listClosedDay(item({ status: "REJECTED", endDate: null, processedAt: "2026-10-05T01:00:00Z" })), null);
 });
 
-test("묶음: 서명 대기 · 수정 요청은 진행 중, 나머지는 처리 끝 — api 순서 유지", () => {
+test("묶음: 서명 대기 · 수정 요청은 서명 대기, 서명 완료는 현재, 나머지는 지난 — api 순서 유지", () => {
   const items = [
     item({ contractId: 1 }),
-    item({ contractId: 2, status: "SIGNED" }),
+    item({ contractId: 2, status: "SIGNED", startDate: "2026-09-01", endDate: null }),
     item({ contractId: 3, status: "CORRECTION_REQUESTED" }),
     item({ contractId: 4, status: "EXPIRED" }),
     item({ contractId: 5, status: "ENDED" }),
     item({ contractId: 6, status: "REJECTED" }),
   ];
   const now = new Date("2026-09-10T00:00:00Z");
-  const { open, finished } = groupContracts(items, now);
-  assert.deepEqual(open.map((c) => c.contractId), [1, 3]);
-  assert.deepEqual(finished.map((c) => c.contractId), [2, 4, 5, 6]);
+  const { waiting, current, past } = groupContracts(items, now);
+  assert.deepEqual(waiting.map((c) => c.contractId), [1, 3]);
+  assert.deepEqual(current.map((e) => [e.item.contractId, e.upcoming, e.nextStart, e.appliedEnd]), [[2, false, null, null]]);
+  assert.deepEqual(past.map((c) => c.contractId), [4, 5, 6]);
 });
 
-test("묶음: api 가 날인할 수 없다고 한 서명 대기(기한 지남 · 퇴직)는 처리가 끝난 쪽", () => {
+test("묶음: api 가 날인할 수 없다고 한 서명 대기(기한 지남 · 퇴직)는 지난 쪽", () => {
   const now = new Date("2026-10-01T00:00:00Z");
   const items = [
     item({ contractId: 1, signDeadlineAt: "2026-10-20T01:00:00Z" }),
     item({ contractId: 2, awaitingSignature: false, signDeadlineAt: "2026-09-12T01:23:00Z" }),
     item({ contractId: 3, awaitingSignature: false, signDeadlineAt: "2026-10-20T01:00:00Z" }),
   ];
-  const { open, finished } = groupContracts(items, now);
-  assert.deepEqual(open.map((c) => c.contractId), [1]);
-  assert.deepEqual(finished.map((c) => c.contractId), [2, 3]);
-  assert.deepEqual(finished.map((c) => phaseOf(c, now)), ["EXPIRED", "UNSIGNABLE"]);
+  const { waiting, past } = groupContracts(items, now);
+  assert.deepEqual(waiting.map((c) => c.contractId), [1]);
+  assert.deepEqual(past.map((c) => c.contractId), [2, 3]);
+  assert.deepEqual(past.map((c) => phaseOf(c, now)), ["EXPIRED", "UNSIGNABLE"]);
+});
+
+// 판교점 1206 김알바: 12-08 부터 기간 정함 없음(112)에 이어 12-09 부터 기간 정함 없음(113)에 서명했다
+const renewal = [
+  item({ contractId: 113, status: "SIGNED", startDate: "2026-12-09", endDate: null, awaitingSignature: false }),
+  item({ contractId: 112, status: "SIGNED", startDate: "2026-12-08", endDate: null, awaitingSignature: false }),
+  item({ contractId: 111, status: "ENDED", startDate: "2026-12-07", endDate: null, workEndDate: "2026-12-07", awaitingSignature: false }),
+];
+
+test("재계약: 시작 전인 다음 계약은 적용 예정(위), 앞 계약은 다음 계약 시작 전날까지 적용 중", () => {
+  const now = new Date("2026-12-08T03:00:00Z"); // 한국 12월 8일 정오
+  const { current, past } = groupContracts(renewal, now);
+  assert.deepEqual(
+    current.map((e) => [e.item.contractId, e.upcoming, e.nextStart, e.appliedEnd]),
+    [
+      [113, true, null, null],
+      [112, false, "2026-12-09", "2026-12-08"],
+    ],
+  );
+  assert.deepEqual(past.map((c) => c.contractId), [111]);
+  assert.deepEqual(currentPeriod(current[1]), { label: "적용 기간", text: "2026.12.08 – 2026.12.08", next: "2026.12.09부터 새 근로계약 적용" });
+  // 이어지는 계약이 없으면 목록 기간 줄 그대로
+  assert.deepEqual(currentPeriod(current[0]), { label: "계약 기간", text: "2026.12.09부터 · 기간 정함 없음", next: null });
+  assert.equal(upcomingStartText("2026-12-09", now), "2026년 12월 9일 (내일)");
+  assert.equal(upcomingStartText("2026-12-10", now), "2026년 12월 10일");
+});
+
+test("재계약: 다음 계약이 시작되면 앞 계약은 배치가 종료하기 전이라도 지난 쪽 — 한국 날짜 기준", () => {
+  // 한국 12월 9일 0시 30분(UTC 12월 8일 15:30) — 배치가 아직 112 를 종료하지 않았다
+  const { current, past } = groupContracts(renewal, new Date("2026-12-08T15:30:00Z"));
+  assert.deepEqual(current.map((e) => [e.item.contractId, e.upcoming]), [[113, false]]);
+  assert.deepEqual(past.map((c) => c.contractId), [112, 111]);
+  // 한국 12월 8일 23시 59분까지는 112 가 적용 중
+  const before = groupContracts(renewal, new Date("2026-12-08T14:59:00Z"));
+  assert.deepEqual(before.current.map((e) => e.item.contractId), [113, 112]);
+});
+
+test("현재: 다른 소속(재입사 · 다른 근무지)의 계약은 이어지는 계약으로 보지 않는다", () => {
+  const now = new Date("2026-12-08T03:00:00Z");
+  const items = [
+    item({ contractId: 2, staffMemberId: 9, storeId: 11, status: "SIGNED", startDate: "2026-12-09", endDate: null }),
+    item({ contractId: 1, staffMemberId: 5, status: "SIGNED", startDate: "2026-12-01", endDate: null }),
+  ];
+  const { current } = groupContracts(items, now);
+  assert.deepEqual(current.map((e) => [e.item.contractId, e.upcoming, e.nextStart]), [
+    [2, true, null],
+    [1, false, null],
+  ]);
+});
+
+test("현재: 계약 종료일 · 근무 종료일이 지난 서명 완료는 지난 쪽, 오늘이면 현재", () => {
+  const now = new Date("2026-12-08T03:00:00Z");
+  const items = [
+    item({ contractId: 1, status: "SIGNED", startDate: "2026-11-01", endDate: "2026-12-07" }),
+    item({ contractId: 2, staffMemberId: 6, status: "SIGNED", startDate: "2026-11-01", endDate: "2026-12-08" }),
+    item({ contractId: 3, staffMemberId: 7, status: "SIGNED", startDate: "2026-11-01", endDate: null, workEndDate: "2026-12-05" }),
+  ];
+  const { current, past } = groupContracts(items, now);
+  assert.deepEqual(current.map((e) => [e.item.contractId, e.appliedEnd]), [[2, "2026-12-08"]]);
+  assert.deepEqual(past.map((c) => c.contractId), [1, 3]);
 });
 
 test("배지 색 — 서명 대기 경고, 거절 · 계약 기간 만료 오류, 서명 완료 정상, 계약 종료 중립", () => {
