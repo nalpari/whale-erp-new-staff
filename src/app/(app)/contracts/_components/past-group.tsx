@@ -38,7 +38,8 @@ export function PastGroup({ count, memoryKey, children }: { count: number; memor
           <span aria-hidden className="flex items-center gap-[4px] text-[13px] text-staff-text-muted">
             <span className="group-open:hidden">펼치기</span>
             <span className="hidden group-open:inline">접기</span>
-            <span className="flex transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-open:rotate-180">
+            {/* chevron-down.svg 는 위를 보게 그려져 있어 닫힘에서 뒤집는다(출퇴근 기록 주 묶음과 같다) */}
+            <span className="flex rotate-180 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-open:rotate-0">
               <MaskIcon src="/icons/chevron-down.svg" size={12} />
             </span>
           </span>
