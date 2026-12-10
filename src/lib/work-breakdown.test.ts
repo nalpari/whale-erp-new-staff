@@ -9,6 +9,7 @@ const labels = {
     { value: "MON", label: "월" },
     { value: "TUE", label: "화" },
     { value: "WED", label: "수" },
+    { value: "THU", label: "목" },
     { value: "SAT", label: "토" },
   ],
   holidayStatuses: [
@@ -126,7 +127,14 @@ test("앞 달 근무 연장 가산 줄은 금액이 0 보다 클 때만, 날짜 
     {
       correcting: false,
       workBreakdown: breakdown([
-        week("2026-11-30", { ...base, priorMonthOvertimeMinutes: 120, priorMonthOvertimeHourlyWage: 10_030, priorMonthOvertimeAmount: 10_030 }),
+        week("2026-11-30", {
+          ...base,
+          priorMonthOvertimeMinutes: 120,
+          priorMonthOvertimeHourlyWage: 10_030,
+          priorMonthOvertimeAmount: 10_030,
+          amount: 90_270,
+          totalAmount: 170_510,
+        }),
       ]),
     },
     labels,
@@ -136,17 +144,30 @@ test("앞 달 근무 연장 가산 줄은 금액이 0 보다 클 때만, 날짜 
     [
       ["12/1 (화)", "8 h", "80,240원"],
       ["앞 달 근무 연장 가산", "2 h", "10,030원"],
-      ["주간 소계", "8 h", "0원"],
+      ["주간 소계", "8 h", "90,270원"],
       ["주휴 수당", "8 h (앞 달 근무 32 h 포함)", "80,240원"],
-      ["주간 소계(주휴 포함)", "", "0원"],
+      ["주간 소계(주휴 포함)", "", "170,510원"],
     ],
   );
   // 가산을 끄면 분이 있어도 금액이 0 이라 줄이 없다
   const off = workBreakdownView(
-    { correcting: false, workBreakdown: breakdown([week("2026-11-30", { ...base, priorMonthOvertimeMinutes: 120, priorMonthOvertimeHourlyWage: 10_030 })]) },
+    {
+      correcting: false,
+      workBreakdown: breakdown([
+        week("2026-11-30", { ...base, priorMonthOvertimeMinutes: 120, priorMonthOvertimeHourlyWage: 10_030, amount: 80_240, totalAmount: 160_480 }),
+      ]),
+    },
     labels,
   );
-  assert.ok(off?.weeks[0].rows.every((r) => r.label !== "앞 달 근무 연장 가산"));
+  assert.deepEqual(
+    off?.weeks[0].rows.map((r) => [r.label, r.amount]),
+    [
+      ["12/1 (화)", "80,240원"],
+      ["주간 소계", "80,240원"],
+      ["주휴 수당", "80,240원"],
+      ["주간 소계(주휴 포함)", "160,480원"],
+    ],
+  );
 });
 
 test("주휴를 주지 않은 주는 0원과 까닭(GET /enums 한글), 시간 · 시급은 비운다", () => {
@@ -208,6 +229,45 @@ test("주 머리 줄 시급은 첫 날짜 줄 시급 — 시급이 바뀐 날짜
       ["주간 소계", null],
       ["주휴 수당", "시급 10,500원"],
       ["주간 소계(주휴 포함)", null],
+    ],
+  );
+});
+
+test("시급이 10,030 → 10,500 → 10,500 으로 바뀌면 바뀐 뒤 날짜 줄마다 시급을 적는다 — 앞 줄이 아니라 머리 줄과 견준다", () => {
+  const view = workBreakdownView(
+    {
+      correcting: false,
+      workBreakdown: breakdown([
+        week("2026-11-30", {
+          days: [
+            day("2026-12-01", "TUE"),
+            day("2026-12-02", "WED", { hourlyWage: 10_500, baseAmount: 84_000, amount: 84_000 }),
+            day("2026-12-03", "THU", { hourlyWage: 10_500, baseAmount: 84_000, amount: 84_000 }),
+          ],
+          workedMinutes: 1440,
+          amount: 248_240,
+          weeklyHolidayStatus: "PAID",
+          weeklyHolidayBaseMinutes: 1440,
+          weeklyHolidayMinutes: 288,
+          weeklyHolidayHourlyWage: 10_500,
+          weeklyHolidayAmount: 50_400,
+          totalAmount: 298_640,
+        }),
+      ]),
+    },
+    labels,
+  );
+  const w = view?.weeks[0];
+  assert.equal(w?.wage, "시급 10,030원");
+  assert.deepEqual(
+    w?.rows.map((r) => [r.label, r.wage, r.amount]),
+    [
+      ["12/1 (화)", null, "80,240원"],
+      ["12/2 (수)", "시급 10,500원", "84,000원"],
+      ["12/3 (목)", "시급 10,500원", "84,000원"],
+      ["주간 소계", null, "248,240원"],
+      ["주휴 수당", "시급 10,500원", "50,400원"],
+      ["주간 소계(주휴 포함)", null, "298,640원"],
     ],
   );
 });

@@ -1,6 +1,7 @@
+import { formatWon } from "./payslip-rules.ts";
 import type { PayslipDetail, PayslipWorkWeek } from "./payslips";
 
-// 급여명세서 상세의 「일자별 근무 내역」 표 줄(WHALEERP-794, S-LISIJZ · S-DOVWAR). 관리자 웹 · PDF 와 같은 차례 · 글자이고,
+// 급여명세서 상세의 「일자별 근무 내역」 표 줄(WHALEERP-794, S-LISIJZ · S-DOVWAR). 관리자 웹 · PDF 와 같은 줄 차례 · 시간 · 금액 글자이고(시급만 주 머리 줄 — S-LISIJZ),
 // 휴대폰 폭에 맞춰 날짜(요일) · 근무시간 · 금액 세 칸으로 둔다. 시급은 주 머리 줄에 한 번, 머리 줄과 다른 줄에만 그 줄에 적는다.
 // 금액 · 소계 · 주휴 시간 · 안내 여부는 api 가 저장 · 셈한 값을 그대로 쓴다 — 여기서는 더하거나 곱하지 않고 분 → 시간 글자만 바꾼다.
 // node --test 가 직접 읽으므로 값 import 는 같은 폴더의 순수 모듈(.ts 확장자)만 둔다.
@@ -51,7 +52,7 @@ export const WORK_BREAKDOWN_NOTICE = "계산값 기준 내역이며 고친 금�
 /** 표 안 시간 글자 — 근로계약 소정근로시간 표 · 관리자 웹 · PDF 와 같은 「8 h」 · 「6.5 h」 · 「7.83 h」(지급 항목의 「7시간 50분」과 다르다) */
 export const hoursText = (minutes: number) => `${Number((minutes / 60).toFixed(2))} h`;
 
-const won = (amount: number) => `${amount.toLocaleString("ko-KR")}원`;
+const won = (amount: number) => `${formatWon(amount)}원`;
 const wageText = (wage: number) => `시급 ${won(wage)}`;
 const labelOf = (values: EnumLabels, value: string) => values.find((v) => v.value === value)?.label ?? value;
 
@@ -104,7 +105,7 @@ function weekOf(w: PayslipWorkWeek, labels: WorkBreakdownLabels): WorkBreakdownW
           w.weeklyHolidayHourlyWage,
           w.weeklyHolidayAmount,
         )
-      : group("holiday", "주휴 수당", "", null, 0, labelOf(labels.holidayStatuses, w.weeklyHolidayStatus)),
+      : group("holiday", "주휴 수당", "", null, w.weeklyHolidayAmount, labelOf(labels.holidayStatuses, w.weeklyHolidayStatus)),
   );
   rows.push(group("total", "주간 소계(주휴 포함)", "", null, w.totalAmount));
 
