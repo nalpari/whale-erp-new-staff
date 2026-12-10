@@ -1,5 +1,8 @@
 # Bundle history
 
+## 2026-12-10
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 일자별 근무 내역 리뷰 반영(WHALEERP-794): 주휴를 주지 않은 주의 주휴 수당 금액도 api `weeklyHolidayAmount` 를 그대로 보이고, 금액 글자는 `formatWon` 을 같이 쓴다.
+
 ## 2026-12-08
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 급여명세서 가산 미적용 안내(WHALEERP-813, PAY-05): 상세 `src/app/(app)/pay/[payslipId]/page.tsx` 가 가산을 끈 명세서(`isPremiumApplied === false`)에 지급 표 아래 관리자 검토 화면 · PDF 와 같은 안내 문장을 보인다(`null` · `true` 는 없음). `api-types.d.ts` 를 api lickitung 기준으로 다시 만들었다.
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 통합테스트 반영: 근로계약서 목록을 오늘 기준 서명 대기 · 현재(적용 중 · 적용 예정) · 지난(접힘, 근무지별 펼침 기억) 세 묶음으로 나누고, 재계약 앞 계약에 「적용 기간」 – 다음 계약 시작 전날과 「…부터 새 근로계약 적용」, 배치 전 적용이 끝난 서명 완료는 계약 종료 모양. 빈 상태 문구 변경. 내 정보 휴대전화에 하이픈. DESIGN.md 의 흰 바탕 화면 줄을 함께 고쳤다.
