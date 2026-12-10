@@ -8,6 +8,10 @@ export type PayslipSummary = Schemas["MyPayslipSummaryDto"];
 export type PayslipDetail = Schemas["MyPayslipDetailResponseDto"];
 export type PayslipItem = Schemas["MyPayslipItemDto"];
 export type PayslipLog = Schemas["MyPayslipLogDto"];
+/** 파트타이머 일자별 근무 내역(WHALEERP-794, S-LISIJZ) — 저장값 그대로, 앱은 다시 셈하지 않는다 */
+export type PayslipWorkBreakdown = Schemas["PayslipWorkBreakdownDto"];
+export type PayslipWorkWeek = Schemas["PayslipWorkWeekDto"];
+export type PayslipWorkDay = Schemas["PayslipWorkDayDto"];
 
 export type PayslipList = Schemas["MyPayslipListResponseDto"];
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Alert, Button, Card, HeroCard, Notice, PageHeader, StoreMark } from "@/components/common";
+import { getEnumOrEmpty } from "@/lib/enums";
 import {
   formatWon,
   historyEntries,
@@ -17,11 +18,13 @@ import {
 import { kstDateLabel } from "@/lib/profile";
 import { getPayslip } from "@/lib/payslips";
 import { requireSession } from "@/lib/session";
+import { workBreakdownView } from "@/lib/work-breakdown";
 import { ChangedToast } from "../../me/changed-toast";
 import { CorrectingBadge } from "../_components/correcting-badge";
 import { ExportButton } from "../_components/export-button";
 import { PayFrame } from "../_components/pay-frame";
 import { PayTable } from "../_components/pay-table";
+import { WorkBreakdown } from "../_components/work-breakdown";
 
 export const metadata: Metadata = { title: "급여명세서 · Whale ERP" };
 
@@ -66,6 +69,13 @@ export default async function PayslipPage({ params, searchParams }: PageProps<"/
   const items = payslip.items.filter((i) => isItemShown(i, payslip.isWithholdingApplied, payslip));
   const earnings = items.filter(isEarning);
   const deductions = items.filter((i) => !isEarning(i));
+  // 파트타이머 일자별 근무 내역(WHALEERP-794, S-LISIJZ) — 「검토 중」이면 금액 · 항목처럼 가린다(PAY-20). 요일 · 주휴 까닭 한글은 GET /enums 이고
+  // 표가 있을 때만 받는다. enum 이 잠시 실패하면 값 그대로 보인다(getEnumOrEmpty).
+  const [weekdays, holidayStatuses] =
+    !correcting && payslip.workBreakdown
+      ? await Promise.all([getEnumOrEmpty("Weekday"), getEnumOrEmpty("PayslipWeeklyHolidayStatus")])
+      : [[], []];
+  const breakdown = correcting ? null : workBreakdownView(payslip, { weekdays, holidayStatuses });
   // PDF 받기가 실패해 돌아왔다(pdf/route.ts). 안내를 띄운 뒤 주소의 `?download=` 는 지운다 — 새로 고칠 때마다 다시 뜨지 않게.
   const keepQuery = payslipKeepQuery((name) => (typeof raw[name] === "string" ? raw[name] : null));
   const downloadAlert = payslipDownloadAlert(raw.download);
@@ -137,6 +147,7 @@ export default async function PayslipPage({ params, searchParams }: PageProps<"/
               </p>
             </div>
           </HeroCard>
+          {breakdown && <WorkBreakdown view={breakdown} />}
           <PayTable head="지급" items={earnings} total={grossPayAmount} />
           {/* null(검토 중)은 false 로 다루지 않는다 — 저장된 값이 false 일 때만 */}
           {payslip.isPremiumApplied === false && (

@@ -1,5 +1,8 @@
 # Bundle history
 
+## 2026-12-10
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 일자별 근무 내역 리뷰 반영(WHALEERP-794): 주휴를 주지 않은 주의 주휴 수당 금액도 api `weeklyHolidayAmount` 를 그대로 보이고, 금액 글자는 `formatWon` 을 같이 쓴다.
+
 ## 2026-12-08
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 급여명세서 가산 미적용 안내(WHALEERP-813, PAY-05): 상세 `src/app/(app)/pay/[payslipId]/page.tsx` 가 가산을 끈 명세서(`isPremiumApplied === false`)에 지급 표 아래 관리자 검토 화면 · PDF 와 같은 안내 문장을 보인다(`null` · `true` 는 없음). `api-types.d.ts` 를 api lickitung 기준으로 다시 만들었다.
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 통합테스트 반영: 근로계약서 목록을 오늘 기준 서명 대기 · 현재(적용 중 · 적용 예정) · 지난(접힘, 근무지별 펼침 기억) 세 묶음으로 나누고, 재계약 앞 계약에 「적용 기간」 – 다음 계약 시작 전날과 「…부터 새 근로계약 적용」, 배치 전 적용이 끝난 서명 완료는 계약 종료 모양. 빈 상태 문구 변경. 내 정보 휴대전화에 하이픈. DESIGN.md 의 흰 바탕 화면 줄을 함께 고쳤다.
@@ -8,6 +11,7 @@
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 약관 다시 동의(WHALEERP-818): 홈 약관 동의 팝업이 내 정보의 `reagreementTermsTypeCodes`(재동의를 켠 버전이 시행됨)가 있으면 그 약관만 보이며 다시 동의를 받는다. 마케팅은 이전 버전에 동의했던 직원에게만, 위치는 홈 팝업 그대로(2026-12-08 재영). `api-types.d.ts` 를 api main 기준으로 다시 만들었다.
 
 ## 2026-12-07
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 파트타이머 급여명세서 상세에 「일자별 근무 내역」 표(WHALEERP-794, S-LISIJZ): api `workBreakdown` 을 날짜(요일) · 근무시간 · 금액 세 칸과 주 머리 줄 시급으로 보이고, 「검토 중」이면 가린다. api 타입을 다시 만들었다.
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 근로계약서 목록(WHALEERP-798): api 순서(서명 대기 · 수정 요청 → 서명 완료 → 끝난 계약, 근무 종료일 늦은 순)를 적고, 근무가 끝난 계약은 「근무 기간」 근무 종료일(`workEndDate`)까지 보이고, 종료된 계약에는 「기간 정함 없음」 대신 「종료일」 줄(옛 종료는 시작일만)을 보인다. api 타입을 다시 만들었다.
 
 ## 2026-12-03
