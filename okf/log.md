@@ -1,6 +1,7 @@
 # Bundle history
 
 ## 2026-12-07
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 파트타이머 급여명세서 상세에 「일자별 근무 내역」 표(WHALEERP-794, S-LISIJZ): api `workBreakdown` 을 날짜(요일) · 근무시간 · 금액 세 칸과 주 머리 줄 시급으로 보이고, 「검토 중」이면 가린다. api 타입을 다시 만들었다.
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 근로계약서 목록(WHALEERP-798): api 순서(서명 대기 · 수정 요청 → 서명 완료 → 끝난 계약, 근무 종료일 늦은 순)를 적고, 근무가 끝난 계약은 「근무 기간」 근무 종료일(`workEndDate`)까지 보이고, 종료된 계약에는 「기간 정함 없음」 대신 「종료일」 줄(옛 종료는 시작일만)을 보인다. api 타입을 다시 만들었다.
 
 ## 2026-12-03
