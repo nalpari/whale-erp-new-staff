@@ -34,6 +34,9 @@ export const metadata: Metadata = { title: "급여명세서 · Whale ERP" };
 // 데모 resent 와 같이 다시 보낸 명세서는 맨 위 상자 「받은 날」 줄에 가장 최근에 받은 날을 적는다. 아래 「실제 급여 지급은 …」 안내는 없앴다(2026-11-23 사용자 지정).
 // 보낸 뒤 확정을 취소해 고치는 중이면(api correcting) 「검토 중」과 안내만 — 금액 · 항목 · 내보내기는 다시 받을 때까지 없다
 // (2026-10-21 사용자 결정, 고치는 중인 값을 보이지 않게).
+// 가산을 끈 명세서는 지급 아래 안내 문장(PAY-05, WHALEERP-813) — 관리자 검토 화면 · PDF 와 같은 글자.
+const PREMIUM_OFF_NOTE = "상시 근로자 5인 미만 사업장으로 연장 · 야간 · 휴일근로 가산수당을 적용하지 않았습니다.";
+
 export default async function PayslipPage({ params, searchParams }: PageProps<"/pay/[payslipId]">) {
   await requireSession();
   // 뒤로 가기: 알림에서 열었으면(?from=notifications) 보던 분량의 알림함(2026-11-24 사용자 지정), 내 근무지 › 급여명세서(?from=sites&store=)면
@@ -146,6 +149,10 @@ export default async function PayslipPage({ params, searchParams }: PageProps<"/
           </HeroCard>
           {breakdown && <WorkBreakdown view={breakdown} />}
           <PayTable head="지급" items={earnings} total={grossPayAmount} />
+          {/* null(검토 중)은 false 로 다루지 않는다 — 저장된 값이 false 일 때만 */}
+          {payslip.isPremiumApplied === false && (
+            <p className="px-[4px] text-[12px] leading-[1.5] break-keep text-staff-text-muted">{PREMIUM_OFF_NOTE}</p>
+          )}
           <PayTable head="공제" items={deductions} total={totalDeductionAmount} />
         </>
       )}

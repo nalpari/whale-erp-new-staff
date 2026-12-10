@@ -15,9 +15,14 @@ export type TermsAgreementResult = { ok: true } | { ok: false; error?: string };
  * 버전 셋을 싣는다 — 그사이 약관이 바뀌었으면 api 가 409 로 거절하고, 다시 받은 홈이 새 약관으로 팝업을 그린다(위치정보 동의와 같다).
  * 성공하면 홈을 다시 받아 「약관 동의 필요」가 풀려 팝업이 내려간다.
  */
-export async function agreeTermsAction(versions: ShownTermsVersions, marketingAgreed: boolean): Promise<TermsAgreementResult> {
+export async function agreeTermsAction(
+  versions: ShownTermsVersions,
+  marketingAgreed: boolean,
+  /** 다시 동의 팝업이 보인 약관 유형(WHALEERP-818) — 첫 동의는 뺀다 */
+  reagreementCodes?: string[],
+): Promise<TermsAgreementResult> {
   // 서버 액션은 누구나 직접 부를 수 있어 값을 다시 거른다.
-  const json = termsAgreementBody(versions, marketingAgreed);
+  const json = termsAgreementBody(versions, marketingAgreed, reagreementCodes);
   if (!json) return { ok: false, error: "잘못된 요청입니다" };
   try {
     await authedRequest("/me/terms-agreement", { method: "POST", json, clientIp: clientIpFrom(await headers()) });
