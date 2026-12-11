@@ -12,10 +12,13 @@ import {
   payslipDownloadFailure,
   payslipBackHref,
   payslipDetailHref,
+  payslipDetailTitle,
   payslipFailurePath,
   payslipKeepQuery,
+  payslipListTitle,
   receivedMonthLabel,
   receivedYears,
+  splitLabel,
 } from "./payslip-rules.ts";
 import type { PayslipItem, PayslipLog } from "./payslips.ts";
 
@@ -163,4 +166,28 @@ test("받기 실패 주소는 앱이 알아보는 /pay/<id>?download= 모양이�
   const query: Record<string, string> = { from: "sites", store: "7" };
   const keep = payslipKeepQuery((name) => query[name] ?? null);
   assert.equal(payslipFailurePath(12, keep, "notfound"), "/pay/12?from=sites&store=7&download=notfound");
+});
+
+const EMPLOYMENT_TYPES = [
+  { value: "FULL_TIME", label: "정직원" },
+  { value: "PART_TIME", label: "파트타이머" },
+];
+
+test("나눈 명세서 장 이름은 「12월 · 파트타이머(12/1 ~ 12/6)」 — 월 · 일에 0 을 채우지 않는다(WHALEERP-821)", () => {
+  assert.equal(splitLabel("2026-12-01", "2026-12-06", "PART_TIME", EMPLOYMENT_TYPES), "12월 · 파트타이머(12/1 ~ 12/6)");
+  assert.equal(splitLabel("2026-12-07", "2026-12-31", "FULL_TIME", EMPLOYMENT_TYPES), "12월 · 정직원(12/7 ~ 12/31)");
+  assert.equal(splitLabel("2026-03-05", "2026-03-09", "PART_TIME", EMPLOYMENT_TYPES), "3월 · 파트타이머(3/5 ~ 3/9)");
+});
+
+test("고용 형태 enum 을 못 받으면(빈 목록) 형태는 값 그대로 보인다", () => {
+  assert.equal(splitLabel("2026-12-01", "2026-12-06", "PART_TIME", []), "12월 · PART_TIME(12/1 ~ 12/6)");
+});
+
+test("목록 · 상세 제목 — 나눈 명세서는 장 이름, 아니면 지금 제목 그대로(WHALEERP-821)", () => {
+  const part = { isSplit: true, periodStartDate: "2026-12-01", periodEndDate: "2026-12-06", employmentType: "PART_TIME" } as const;
+  assert.equal(payslipListTitle(part, EMPLOYMENT_TYPES), "12월 · 파트타이머(12/1 ~ 12/6) 급여");
+  assert.equal(payslipDetailTitle(part, EMPLOYMENT_TYPES), "2026년 12월 · 파트타이머(12/1 ~ 12/6) 급여명세서");
+  const whole = { isSplit: false, periodStartDate: "2026-12-01", periodEndDate: "2026-12-31", employmentType: "FULL_TIME" } as const;
+  assert.equal(payslipListTitle(whole, []), "2026년 12월 급여");
+  assert.equal(payslipDetailTitle(whole, []), "2026년 12월 급여명세서");
 });

@@ -8,10 +8,10 @@ import {
   historyEntries,
   isEarning,
   isItemShown,
-  monthLabel,
   parsePayslipId,
   payslipDownloadAlert,
   payslipBackHref,
+  payslipDetailTitle,
   payslipKeepQuery,
   periodLabel,
 } from "@/lib/payslip-rules";
@@ -70,11 +70,14 @@ export default async function PayslipPage({ params, searchParams }: PageProps<"/
   const earnings = items.filter(isEarning);
   const deductions = items.filter((i) => !isEarning(i));
   // 파트타이머 일자별 근무 내역(WHALEERP-794, S-LISIJZ) — 「검토 중」이면 금액 · 항목처럼 가린다(PAY-20). 요일 · 주휴 까닭 한글은 GET /enums 이고
-  // 표가 있을 때만 받는다. enum 이 잠시 실패하면 값 그대로 보인다(getEnumOrEmpty).
-  const [weekdays, holidayStatuses] =
-    !correcting && payslip.workBreakdown
-      ? await Promise.all([getEnumOrEmpty("Weekday"), getEnumOrEmpty("PayslipWeeklyHolidayStatus")])
-      : [[], []];
+  // 표가 있을 때만 받는다. 고용 형태가 바뀌어 나눈 명세서만 제목에 형태 한글이 들어 그때만 EmploymentType 을 같이 받는다(WHALEERP-821).
+  // enum 이 잠시 실패하면 값 그대로 보인다(getEnumOrEmpty).
+  const hasBreakdown = !correcting && Boolean(payslip.workBreakdown);
+  const [weekdays, holidayStatuses, employmentTypes] = await Promise.all([
+    hasBreakdown ? getEnumOrEmpty("Weekday") : [],
+    hasBreakdown ? getEnumOrEmpty("PayslipWeeklyHolidayStatus") : [],
+    payslip.isSplit ? getEnumOrEmpty("EmploymentType") : [],
+  ]);
   const breakdown = correcting ? null : workBreakdownView(payslip, { weekdays, holidayStatuses });
   // PDF 받기가 실패해 돌아왔다(pdf/route.ts). 안내를 띄운 뒤 주소의 `?download=` 는 지운다 — 새로 고칠 때마다 다시 뜨지 않게.
   const keepQuery = payslipKeepQuery((name) => (typeof raw[name] === "string" ? raw[name] : null));
@@ -114,7 +117,9 @@ export default async function PayslipPage({ params, searchParams }: PageProps<"/
           {/* 직원은 발송한 명세서만 받아 「발송 완료」는 늘 같은 글자라 두지 않는다 — 다시 검토 중일 때만 배지(2026-11-25 사용자 지정) */}
           {correcting && <CorrectingBadge />}
         </div>
-        <h2 className="pt-[14px] pb-[8px] text-[20px] leading-[1.4] font-bold">{monthLabel(payslip.periodStartDate)} 급여명세서</h2>
+        {/* 고용 형태가 바뀌어 나눈 명세서는 「2026년 12월 · 파트타이머(12/1 ~ 12/6) 급여명세서」, 급여기간 줄은 그 장 기간(WHALEERP-821).
+            두 줄이 되므로 「파트타이머」 · 「급여명세서」가 글자 중간에서 끊기지 않게 낱말 단위로 줄을 바꾼다(PR #116 리뷰) */}
+        <h2 className="pt-[14px] pb-[8px] text-[20px] leading-[1.4] font-bold break-keep">{payslipDetailTitle(payslip, employmentTypes)}</h2>
         <dl className="flex flex-col divide-y divide-staff-border-light">
           {facts.map(([name, value]) => (
             <div key={name} className="flex items-start gap-[12px] py-[10px]">

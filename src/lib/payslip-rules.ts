@@ -1,5 +1,5 @@
 import { fromNotificationsQuery, notificationMore, notificationsBackHref } from "./notifications.ts";
-import type { PayslipDetail, PayslipItem, PayslipLog } from "./payslips";
+import type { PayslipDetail, PayslipItem, PayslipLog, PayslipSummary } from "./payslips";
 
 // 급여명세서 화면 규칙과 문구. 상태 없는 순수 함수만 둔다 — 가져오기는 payslips.ts 다.
 // 합계 · 실지급액은 다시 더하지 않고 api 가 저장한 값(grossPayAmount · totalDeductionAmount · netPayAmount)을 보인다.
@@ -120,6 +120,36 @@ export function parsePayFilter(
 export function monthLabel(periodStartDate: string): string {
   const [y, m] = ymd(periodStartDate);
   return `${y}년 ${m}월`;
+}
+
+/** GET /enums 의 값 · 한글 목록. enums.ts 는 next/server 를 읽어 node --test 가 직접 못 읽으므로 모양만 받는다(work-breakdown.ts 와 같다). */
+type EnumLabels = readonly { value: string; label: string }[];
+/** 목록에 없는 값(enum 조회 실패로 빈 목록 등)은 값 그대로 — enums.ts 의 labelOf 와 같은 규칙 */
+const labelOf = (values: EnumLabels, value: string) => values.find((v) => v.value === value)?.label ?? value;
+
+/**
+ * 고용 형태가 바뀌어 나눈 명세서(isSplit)의 장 이름 「12월 · 파트타이머(12/1 ~ 12/6)」 — 월 · 일은 0 을 채우지 않는다.
+ * 형태 한글은 GET /enums `EmploymentType`(앱에 대응표를 두지 않는다). api 메일 · PDF · 관리자 웹과 같은 글자다(WHALEERP-821, PAY-25).
+ */
+export function splitLabel(start: string, end: string, employmentType: PayslipSummary["employmentType"], employmentTypes: EnumLabels): string {
+  const [, sm, sd] = ymd(start);
+  const [, em, ed] = ymd(end);
+  return `${sm}월 · ${labelOf(employmentTypes, employmentType)}(${sm}/${sd} ~ ${em}/${ed})`;
+}
+
+type PayslipTitleSource = Pick<PayslipSummary, "isSplit" | "periodStartDate" | "periodEndDate" | "employmentType">;
+
+/** 급여 탭 목록 줄 제목 — 나눈 명세서면 「12월 · 파트타이머(12/1 ~ 12/6) 급여」, 아니면 「2026년 12월 급여」(WHALEERP-821) */
+export function payslipListTitle(p: PayslipTitleSource, employmentTypes: EnumLabels): string {
+  return p.isSplit
+    ? `${splitLabel(p.periodStartDate, p.periodEndDate, p.employmentType, employmentTypes)} 급여`
+    : `${monthLabel(p.periodStartDate)} 급여`;
+}
+
+/** 상세 제목 — 나눈 명세서면 「2026년 12월 · 파트타이머(12/1 ~ 12/6) 급여명세서」, 아니면 「2026년 12월 급여명세서」(WHALEERP-821) */
+export function payslipDetailTitle(p: PayslipTitleSource, employmentTypes: EnumLabels): string {
+  if (!p.isSplit) return `${monthLabel(p.periodStartDate)} 급여명세서`;
+  return `${ymd(p.periodStartDate)[0]}년 ${splitLabel(p.periodStartDate, p.periodEndDate, p.employmentType, employmentTypes)} 급여명세서`;
 }
 
 /** 「2026년 8월 1일 – 8월 31일」. 해를 넘으면 끝에도 해를 적는다. */
