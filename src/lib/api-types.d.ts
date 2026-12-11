@@ -8139,8 +8139,8 @@ export interface components {
             /** @description 급여 기간 종료일(YYYY-MM-DD) */
             periodEndDate: string;
             /**
-             * @description 기간이 그 달 1일 ~ 말일이 아님 — 고용 형태가 바뀌어 나눈 장(PAY-25). 같은 직원의 같은 달 장은 기간 순으로 붙어 선다. 가린 줄(isMasked)도
-             *     기간을 싣으므로 boolean
+             * @description 기간이 그 달 1일 ~ 말일이 아님 — 고용 형태가 바뀌어 나눈 장(PAY-25). 같은 직원의 같은 달 장은 기간 순으로 붙어 선다. 가린 줄(isMasked)은
+             *     기간을 그 달 1일 ~ 말일로 싣고 늘 false(고용 형태가 바뀐 날이 드러나지 않게, 결정 기록 9)
              */
             isSplit: boolean;
             /**

@@ -179,8 +179,9 @@ function PayslipRows({
             className="flex min-h-[44px] w-full items-center gap-[12px] py-[12px] text-left transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:bg-staff-primary-inactive"
           >
             <span className="flex min-w-0 flex-1 flex-col">
-              {/* 고용 형태가 바뀌어 나눈 명세서는 「12월 · 파트타이머(12/1 ~ 12/6) 급여」 — 같은 달 장들의 순서는 api 그대로(WHALEERP-821, PAY-08) */}
-              <span className="truncate text-[15px] font-semibold">{payslipListTitle(p, employmentTypes)}</span>
+              {/* 고용 형태가 바뀌어 나눈 명세서는 「12월 · 파트타이머(12/1 ~ 12/6) 급여」 — 같은 달 장들의 순서는 api 그대로(WHALEERP-821, PAY-08).
+                  360px 폭에서 한 줄에 다 들지 않아(약 250px / 칸 약 180px) 말줄임 대신 낱말 단위로 줄을 바꿔 기간이 늘 보이게 한다(PR #116 리뷰) */}
+              <span className={`text-[15px] font-semibold ${p.isSplit ? "break-keep" : "truncate"}`}>{payslipListTitle(p, employmentTypes)}</span>
               <span className="truncate pt-[2px] text-[12px] text-staff-text-sub">{rowLabel(p.storeName, p.sentAt)}</span>
             </span>
             {p.correcting || p.netPayAmount === null ? (
