@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Button, IconTile } from "@/components/common";
 import { TitleHeader } from "../title-header";
-import { filterYears, formatWon, receivedYears, monthLabel, parsePayFilter, payslipDetailHref, receivedMonthLabel, sentDateLabel } from "@/lib/payslip-rules";
+import { filterYears, formatWon, receivedYears, parsePayFilter, payslipDetailHref, payslipListTitle, receivedMonthLabel, sentDateLabel } from "@/lib/payslip-rules";
+import { getEnumOrEmpty, type EnumValue } from "@/lib/enums";
 import { getMyMemberships } from "@/lib/my-profile";
 import { getPayslips } from "@/lib/payslips";
 import { WorkplaceBox } from "@/app/_components/workplace-box";
@@ -37,6 +38,9 @@ export default async function PayPage({ searchParams }: PageProps<"/pay">) {
   const filter = parsePayFilter(raw, years);
   const { thisMonth, stores } = all;
   const items = site === null ? all.items.filter((p) => Number(p.periodStartDate.slice(0, 4)) === filter.year) : all.items;
+  // 고용 형태가 바뀌어 나눈 명세서가 있을 때만 형태 한글(GET /enums)을 받는다 — 제목 「12월 · 파트타이머(12/1 ~ 12/6) 급여」(WHALEERP-821).
+  // enum 이 잠시 실패하면 값 그대로 보인다(getEnumOrEmpty).
+  const employmentTypes = items.some((p) => p.isSplit) ? await getEnumOrEmpty("EmploymentType") : [];
   const siteName =
     site === null
       ? null
@@ -54,7 +58,7 @@ export default async function PayPage({ searchParams }: PageProps<"/pay">) {
             <span className="text-[12px] text-staff-text-muted">{items.length}건</span>
           </div>
           {items.length > 0 ? (
-            <PayslipRows items={items} site={site} filter={filter} />
+            <PayslipRows items={items} site={site} filter={filter} employmentTypes={employmentTypes} />
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-[8px] py-[40px] text-center">
               <span className="mb-[6px] flex">
@@ -106,7 +110,7 @@ export default async function PayPage({ searchParams }: PageProps<"/pay">) {
               <span className="text-[12px] text-staff-text-muted">{items.length}건</span>
             </div>
             {items.length > 0 ? (
-              <PayslipRows items={items} site={site} filter={filter} />
+              <PayslipRows items={items} site={site} filter={filter} employmentTypes={employmentTypes} />
             ) : (
               <div className="flex flex-col items-center gap-[10px] pt-[24px] pb-[6px] text-center">
                 {/* 처음 필터(전체 근무지 · 올해)에서 비면 지울 필터가 없다 — 1월에 지난해 12월분만 받은 경우 등. 연도를 바꾸게 한다. */}
@@ -158,10 +162,12 @@ function PayslipRows({
   items,
   site,
   filter,
+  employmentTypes,
 }: {
   items: Awaited<ReturnType<typeof getPayslips>>["items"];
   site: number | null;
   filter: { storeId?: number; year: number };
+  employmentTypes: EnumValue[];
 }) {
   return (
     <ul className="divide-y divide-staff-border-light pt-[4px]">
@@ -173,7 +179,8 @@ function PayslipRows({
             className="flex min-h-[44px] w-full items-center gap-[12px] py-[12px] text-left transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:bg-staff-primary-inactive"
           >
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-[15px] font-semibold">{monthLabel(p.periodStartDate)} 급여</span>
+              {/* 고용 형태가 바뀌어 나눈 명세서는 「12월 · 파트타이머(12/1 ~ 12/6) 급여」 — 같은 달 장들의 순서는 api 그대로(WHALEERP-821, PAY-08) */}
+              <span className="truncate text-[15px] font-semibold">{payslipListTitle(p, employmentTypes)}</span>
               <span className="truncate pt-[2px] text-[12px] text-staff-text-sub">{rowLabel(p.storeName, p.sentAt)}</span>
             </span>
             {p.correcting || p.netPayAmount === null ? (

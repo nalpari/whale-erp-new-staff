@@ -2104,7 +2104,7 @@ export interface paths {
         };
         get: operations["PayslipsController_findAll"];
         put?: never;
-        /** 직원 한 명의 초안. */
+        /** 직원 한 명의 초안 — 고용 형태가 바뀐 달은 구간마다 한 장씩 한 트랜잭션에서 만든다(PAY-25, payslipIds). */
         post: operations["PayslipsController_create"];
         delete?: never;
         options?: never;
@@ -2140,8 +2140,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 작성 대상 — 그 달(1일 ~ 말일) 관리 범위 직원의 유효 계약 · 이미 있는 명세서 · 출퇴근 기록 유무. `:id` 보다 먼저
-         *     선언해야 한다.
+         * 작성 대상 — 그 달(1일 ~ 말일) 관리 범위 직원의 유효 계약 · 이미 있는 명세서 · 출퇴근 기록 유무와 만들 장 목록(segments — 고용
+         *     형태가 바뀐 달은 구간마다 한 장, PAY-25). `:id` 보다 먼저 선언해야 한다.
          */
         get: operations["PayslipsController_candidates"];
         put?: never;
@@ -2161,7 +2161,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 관리 범위 작성 대상 모두의 초안. 이미 있음 · 계약 없음은 건너뛰고 skipped 에 담는다. */
+        /** 관리 범위 작성 대상 모두의 초안. created 는 장마다 한 줄(고용 형태가 바뀐 직원은 두 줄 이상), 이미 있음 · 계약 없음은 건너뛰고 skipped 에 직원마다 담는다. */
         post: operations["PayslipsController_bulkCreate"];
         delete?: never;
         options?: never;
@@ -2248,7 +2248,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 같은 직원의 지난 명세서 값(공제 · 관리자가 넣는 지급). 화면이 칸을 채울 뿐 저장하지 않는다. */
+        /** 같은 직원 · 같은 고용 형태의 그 달보다 앞선 명세서 값(공제 · 관리자가 넣는 지급, PAY-25). 화면이 칸을 채울 뿐 저장하지 않는다. */
         get: operations["PayslipsController_previousValues"];
         put?: never;
         post?: never;
@@ -2287,7 +2287,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 출퇴근으로 다시 계산 — 기본급 · 주휴수당 · 연장근로수당을 지금 출퇴근 기록으로 다시 계산하고 고친 값은 버린다(WHALEERP-227). 식대 · 자가운전보조금 · 육아수당은 미입력인 칸만 참조 계약 금액으로 채운다(WHALEERP-815). */
+        /** 출퇴근으로 다시 계산 — 기본급 · 주휴수당 · 연장근로수당을 지금 출퇴근 기록으로 다시 계산하고 고친 값은 버린다(WHALEERP-227). 식대 · 자가운전보조금 · 육아수당은 미입력인 칸만 참조 계약 금액으로 채운다(WHALEERP-815). 장 기간 안에 고용 형태가 섞였으면 나눈다 — 이 장은 참조 계약의 구간으로 줄이고 나머지 구간은 새 초안(PAY-25, 응답 siblings 에 보인다). */
         post: operations["PayslipsController_recalculate"];
         delete?: never;
         options?: never;
@@ -2304,7 +2304,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 확정 — 급여 기간이 끝나야 하고(그 전에 퇴직 · 계약 종료면 그 다음 날부터), 보이는 공제와 종류 있는 상여 줄 금액(옛 「상여」 줄 제외)이 모두 있어야 한다. 검토 사유는 확인한 것으로 남는다. */
+        /** 확정 — 급여 기간이 끝나야 하고(그 전에 퇴직 · 계약 종료면 그 다음 날부터, 나눈 장은 같은 달 마지막 장 기준), 보이는 공제와 종류 있는 상여 줄 금액(옛 「상여」 줄 제외)이 모두 있어야 한다. 나누지 않은 섞인 장 · 4대보험 가입 계약의 3.3% 는 확정하지 않는다. 검토 사유는 확인한 것으로 남는다. */
         post: operations["PayslipsController_confirm"];
         delete?: never;
         options?: never;
@@ -2338,8 +2338,32 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 발송 — 확정만. 직원 앱 계정 이메일로 보내고(앱 푸시는 아직 없음) 발송 완료로 바꾼다. */
+        /**
+         * 발송 — 확정만. 직원 앱 계정 이메일로 보내고(앱 푸시는 아직 없음) 발송 완료로 바꾼다. 처음 보낼 때(같은 달 묶음에 보낸 적 없는 장이
+         *     있음) 같은 달 장이 모두 확정 · 발송이어야 하고, 확정인 장을 모두 함께 보낸다(PAY-25). 이 장 메일이 성공했을 때만 함께 보낸다(실패하면
+         *     모두 확정 그대로). 함께 보낸 장이 실패하면 그 장은 확정 그대로, 응답은 이 장의 결과. 모든 장을 한 번 이상 보냈으면 이 장만.
+         */
         post: operations["PayslipsController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payslips/{id}/split-deductions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * [합계로 나눠 넣기](PAY-25) — 고용 형태가 바뀌어 나눈 달의 공제를, 그달 합계를 장들의 과세 지급액 비율로 나눠 같은 달 모든 장에 넣는다.
+         *     dryRun 이면 저장하지 않고 나눈 결과만(창의 미리 보기). `:id` 는 같은 달 묶음의 아무 장.
+         */
+        post: operations["PayslipsController_splitDeductions"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2355,7 +2379,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 재발송 — 발송 완료만(관리자 확인을 거친 뒤 부른다). 재발송 템플릿으로 보낸다. */
+        /** 재발송 — 발송 완료만(관리자 확인을 거친 뒤 부른다). 재발송 템플릿으로 보낸다. 한 장만 보낸다. */
         post: operations["PayslipsController_resend"];
         delete?: never;
         options?: never;
@@ -8115,6 +8139,11 @@ export interface components {
             /** @description 급여 기간 종료일(YYYY-MM-DD) */
             periodEndDate: string;
             /**
+             * @description 기간이 그 달 1일 ~ 말일이 아님 — 고용 형태가 바뀌어 나눈 장(PAY-25). 같은 직원의 같은 달 장은 기간 순으로 붙어 선다. 가린 줄(isMasked)도
+             *     기간을 싣으므로 boolean
+             */
+            isSplit: boolean;
+            /**
              * @description 출퇴근 확인 여부. 검토 대기 사유 「출퇴근 누락」(MISSING_ATTENDANCE)이 없거나 확인(acknowledgedAt)됐으면 true,
              *     확인 전이면 false. 누락 일수는 스키마에 칸이 없어(사유 상세는 글자) 내지 않는다
              */
@@ -8153,6 +8182,15 @@ export interface components {
             /** @description 파트타이머(PART_TIME) */
             partTime: components["schemas"]["PayslipSummaryGroupDto"];
         };
+        PayslipSegmentDto: {
+            employmentType: components["schemas"]["EmploymentType"];
+            /** @description YYYY-MM-DD */
+            periodStartDate: string;
+            /** @description YYYY-MM-DD */
+            periodEndDate: string;
+            /** @description 그 구간의 참조 계약(구간에 걸친 계약 가운데 가장 늦게 시작한 것) */
+            contractId: number;
+        };
         PayslipCandidateDto: {
             /** @description 계약 유형 — 유효한 근로계약의 값, 없으면 직원 레코드의 값 */
             employmentType: components["schemas"]["EmploymentType"];
@@ -8164,7 +8202,7 @@ export interface components {
             storeIsHq: boolean;
             /** @description 급여 기간에 걸친 서명 완료 근로계약 중 가장 늦게 시작한 것. 없으면 null — 초안을 만들 수 없다 */
             contractId: number | null;
-            /** @description 이 달 명세서가 이미 있으면 그 ID — 새로 만들지 않는다 */
+            /** @description 그 달 그 직원 장이 한 장이라도 있으면 그중 기간이 가장 앞선 장 ID — 새로 만들지 않는다 */
             payslipId: number | null;
             /** @description 급여 기간에 출퇴근 기록이 한 건이라도 있는가. 없으면 초안에 「출퇴근 누락」 검토 사유가 붙는다 */
             hasAttendance: boolean;
@@ -8173,6 +8211,11 @@ export interface components {
              *     「퇴직 예정」으로 보인다 — 퇴직한 달 마지막 급여(근로기준법 제36조 14일 안 청산)를 가리려는 것이다
              */
             retiredDate: string | null;
+            /**
+             * @description 구간 나누기 규칙(PAY-25)으로 만들 장, 기간 순. 계약이 없으면 []. 고용 형태가 바뀌지 않았으면 그 달 전체 한 줄 — 둘 이상이면
+             *     고용 형태가 바뀐 달이라 장마다 따로 만든다
+             */
+            segments: components["schemas"]["PayslipSegmentDto"][];
         };
         PayslipCandidatesResponseDto: {
             /** @description 급여 기간 시작일(YYYY-MM-DD) */
@@ -8190,18 +8233,28 @@ export interface components {
             staffMemberId: number;
         };
         PayslipCreatedDto: {
+            /** @description 기간이 가장 앞선 장 — 화면이 이리로 간다 */
             payslipId: number;
+            /** @description 만든 장 모두, 기간 순. 나누지 않았으면 [payslipId] */
+            payslipIds: number[];
         };
         PayslipMonthDto: {
             /** @example 2026-10 */
             month: string;
         };
         PayslipBulkCreatedItemDto: {
+            employmentType: components["schemas"]["EmploymentType"];
             payslipId: number;
             staffMemberId: number;
             staffName: string;
-            /** @description 출퇴근 기록이 없어 「출퇴근 누락」 검토 사유를 붙였는가 */
+            /** @description 그 장 기간에 출퇴근 기록이 없어 「출퇴근 누락」 검토 사유를 붙였는가 */
             hasMissingAttendance: boolean;
+            /** @description YYYY-MM-DD */
+            periodStartDate: string;
+            /** @description YYYY-MM-DD */
+            periodEndDate: string;
+            /** @description 기간이 그 달 1일 ~ 말일이 아님(고용 형태가 바뀌어 나눈 장) */
+            isSplit: boolean;
         };
         /**
          * @description EXISTS — 이 달 명세서가 이미 있음 · NO_CONTRACT — 급여 기간에 유효한 근로계약 없음
@@ -8240,14 +8293,16 @@ export interface components {
         };
         /**
          * @description MAIL_NOT_CONFIGURED 메일 설정 없음 · APP_URL_NOT_CONFIGURED 직원 앱 주소 없음 · NO_EMAIL 직원 앱 계정 없음(가입 전 ·
-         *     탈퇴) · CONFLICT 그사이 다른 요청이 고침 · MAIL_FAILED 메일 발송 실패 · MASKED 본사 제공 동의가 없어 이 관리자가 보낼 수 없음
+         *     탈퇴) · CONFLICT 그사이 다른 요청이 고침 · MAIL_FAILED 메일 발송 실패 · MASKED 본사 제공 동의가 없어 이 관리자가 보낼 수 없음 ·
+         *     SPLIT_SIBLING_NOT_CONFIRMED 처음 보내는데 같은 달(고용 형태가 바뀌어 나눈) 다른 장이 확정 전 — 장마다 한 줄(PAY-25)
          * @enum {string}
          */
-        PayslipSendFailure: "MAIL_NOT_CONFIGURED" | "APP_URL_NOT_CONFIGURED" | "NO_EMAIL" | "CONFLICT" | "MAIL_FAILED" | "MASKED";
+        PayslipSendFailure: "MAIL_NOT_CONFIGURED" | "APP_URL_NOT_CONFIGURED" | "NO_EMAIL" | "CONFLICT" | "MAIL_FAILED" | "MASKED" | "SPLIT_SIBLING_NOT_CONFIRMED";
         PayslipSendFailedItemDto: {
             /**
              * @description MAIL_NOT_CONFIGURED 메일 설정 없음 · APP_URL_NOT_CONFIGURED 직원 앱 주소 없음 · NO_EMAIL 직원 앱 계정 없음(가입 전 ·
-             *     탈퇴) · CONFLICT 그사이 다른 요청이 고침 · MAIL_FAILED 메일 발송 실패 · MASKED 본사 제공 동의가 없어 이 관리자가 보낼 수 없음
+             *     탈퇴) · CONFLICT 그사이 다른 요청이 고침 · MAIL_FAILED 메일 발송 실패 · MASKED 본사 제공 동의가 없어 이 관리자가 보낼 수 없음 ·
+             *     SPLIT_SIBLING_NOT_CONFIRMED 처음 보내는데 같은 달(고용 형태가 바뀌어 나눈) 다른 장이 확정 전 — 장마다 한 줄(PAY-25)
              */
             reason: components["schemas"]["PayslipSendFailure"];
             /** @description 가린 명세서(MASKED)는 null */
@@ -8286,6 +8341,30 @@ export interface components {
              * @example null
              */
             problem: string | null;
+        };
+        PayslipSplitTotalsDto: {
+            taxableGrossAmount: number;
+            grossPayAmount: number;
+            totalDeductionAmount: number;
+            netPayAmount: number;
+        };
+        /** @enum {string} */
+        PayslipSplitItemCode: "NATIONAL_PENSION" | "HEALTH_INSURANCE" | "LONG_TERM_CARE_INSURANCE" | "INCOME_TAX" | "LOCAL_INCOME_TAX";
+        PayslipSplitItemDto: {
+            itemCode: components["schemas"]["PayslipSplitItemCode"];
+            payslipItemMasterId: number;
+            itemName: string;
+            /** @description 참여 장(그 공제 줄이 보이는 장), 기간 순 — 2장 이상일 때만 이 항목이 목록에 선다 */
+            payslipIds: number[];
+        };
+        PayslipDeductionSplitDto: {
+            /** @description 지금 나눠 넣을 수 있는 항목. 없으면 [] — 화면은 버튼을 끄고 「나눠 넣을 공제가 없습니다」 */
+            items: components["schemas"]["PayslipSplitItemDto"][];
+            /**
+             * @description 나눈 뒤 지급액이 바뀌어 공제가 과세 지급액 비율과 어긋났는가 — items 의 항목마다 참여 장이 모두 입력돼 있고, 그 합을 지금 과세
+             *     지급액으로 다시 나눈 몫과 장별 금액이 하나라도 다르면 true. 막지 않고 안내만(기본안)
+             */
+            isStale: boolean;
         };
         /**
          * @description 주휴 지급 여부와 안 준 까닭
@@ -8351,6 +8430,25 @@ export interface components {
              *     계산값 null 도 true)
              */
             isDifferentFromItems: boolean;
+        };
+        PayslipSiblingDto: {
+            employmentType: components["schemas"]["EmploymentType"];
+            status: components["schemas"]["PayslipStatus"];
+            payslipId: number;
+            /** @description YYYY-MM-DD */
+            periodStartDate: string;
+            /** @description YYYY-MM-DD */
+            periodEndDate: string;
+            /** @description 과세 지급액 — 지급 총액에서 비과세 줄 금액을 뺀 값 */
+            taxableGrossAmount: number;
+            grossPayAmount: number;
+            totalDeductionAmount: number;
+            netPayAmount: number;
+            /**
+             * Format: date-time
+             * @description [합계로 나눠 넣기] 요청의 sheets[].updatedAt 에 그대로
+             */
+            updatedAt: string;
         };
         PayslipContractDto: {
             status: components["schemas"]["ContractStatus"] | null;
@@ -8421,6 +8519,10 @@ export interface components {
         PayslipDetailResponseDto: {
             employmentType: components["schemas"]["EmploymentType"];
             status: components["schemas"]["PayslipStatus"];
+            /** @description 나눈 장이면 siblings 합계, 아니면 null */
+            splitTotals: components["schemas"]["PayslipSplitTotalsDto"] | null;
+            /** @description 나눈 장이면 [합계로 나눠 넣기] 정보, 아니면 null */
+            deductionSplit: components["schemas"]["PayslipDeductionSplitDto"] | null;
             /**
              * @description 그 명세서 직원의 신고 정보 급여 계좌 — 은행 이름 · 계좌번호 전체(하이픈 없음, 가리지 않음). 급여를 보내는 화면에서 바로 복사하게
              *     싣는다(2026-11-30). 신고 정보가 없으면 null. canViewPayrollAccount 가 false 이면 신고 정보를 읽지 않고 항상 null. 풀 수 없으면 null 이고
@@ -8452,13 +8554,27 @@ export interface components {
             isPremiumApplied: boolean;
             isWithholdingApplied: boolean;
             /**
-             * @description 건강보험 · 국민연금 가입 — 급여 기간에 효력이 있던 근로계약(체결 완료 · 체결 뒤 종료) 중 하나라도 체크했으면 true. false 면
+             * @description 건강보험 · 국민연금 가입 — 장의 계약 목록(이 장 구간과 고용 형태가 같은, 장 기간에 효력이 있던 체결 완료 · 체결 뒤 종료 계약.
+             *     나누기 전 섞인 장은 장 기간 계약 전부) 중 하나라도 체크했으면 true(PAY-25 · WHALEERP-821). false 면
              *     국민연금 · 건강보험 · 장기요양보험 줄 가운데 금액이 비었거나 0 원인 줄을 보이지 않고 확정에서도 세지 않는다 — 0 아닌 금액이 든 줄은
              *     미가입이어도 보이고 합계에 든다(WHALEERP-756)
              */
             isHealthPensionInsured: boolean;
-            /** @description 고용보험 · 산재보험 가입 — 같은 계약 기준. false 면 고용보험 줄이 비었거나 0 원일 때 보이지 않고 확정에서도 세지 않는다(0 아닌 금액이면 보임, WHALEERP-756) */
+            /** @description 고용보험 · 산재보험 가입 — 같은 계약(장의 계약 목록) 기준. false 면 고용보험 줄이 비었거나 0 원일 때 보이지 않고 확정에서도 세지 않는다(0 아닌 금액이면 보임, WHALEERP-756) */
             isEmploymentInjuryInsured: boolean;
+            /** @description 기간이 그 달 1일 ~ 말일이 아님 — 고용 형태가 바뀌어 나눈 장(PAY-25) */
+            isSplit: boolean;
+            /** @description 이 장 과세 지급액 — 지급 총액에서 비과세 줄 금액을 뺀 값 */
+            taxableGrossAmount: number;
+            /**
+             * @description 작성 중 · 검토 중이고 이 장 기간을 구간 나누기 규칙으로 자르면 둘 이상(옛 섞인 명세서 · 작성 뒤 다른 형태 계약 체결). 재계약 첫날
+             *     하루 겹침은 섞임으로 보지 않는다. 화면은
+             *     「출퇴근으로 다시 계산을 누르면 고용 형태별로 명세서를 나눕니다」를 보이고 [확정]을 끈다(true 면 확정 422 PAYSLIP_NEEDS_SPLIT,
+             *     2026-12-11 사용자 결정). 확정 · 발송이면 false
+             */
+            needsSplit: boolean;
+            /** @description 나눈 장이면 같은 달 모든 장(자기 포함), 기간 순. 아니면 [] */
+            siblings: components["schemas"]["PayslipSiblingDto"][];
             grossPayAmount: number;
             totalDeductionAmount: number;
             /** @description 실지급액 */
@@ -8472,8 +8588,8 @@ export interface components {
             /** Format: date-time */
             confirmedAt: string | null;
             /**
-             * @description 확정할 수 있는 첫날(YYYY-MM-DD, 한국) — 확정의 422 PERIOD_NOT_ENDED 와 같은 판정이다(규칙은 그 422 설명). 작성 중 · 검토 중이
-             *     아니면 null. 화면은 그 전에 [확정]을 막는다
+             * @description 확정할 수 있는 첫날(YYYY-MM-DD, 한국) — 확정의 422 PERIOD_NOT_ENDED 와 같은 판정이다(규칙은 그 422 설명). 나눈 장이면 같은 달
+             *     마지막 장의 확정할 수 있는 날이라 모든 장이 같은 값이다(PAY-25 · PAY-06). 작성 중 · 검토 중이 아니면 null. 화면은 그 전에 [확정]을 막는다
              */
             confirmableFrom: string | null;
             /** Format: date-time */
@@ -8517,7 +8633,7 @@ export interface components {
             items: components["schemas"]["PayslipPreviousItemDto"][];
         };
         PayslipPreviousResponseDto: {
-            /** @description 같은 직원의 지난 명세서(급여 기간이 앞선 것 중 가장 늦은 것). 없으면 null */
+            /** @description 같은 직원 · 같은 고용 형태의, 그 장의 달 1일보다 앞선 명세서 가운데 가장 늦은 것. 없으면 null */
             previous: components["schemas"]["PayslipPreviousDto"] | null;
         };
         PayslipBonusTypeDto: {
@@ -8563,6 +8679,63 @@ export interface components {
             /** @description 상세 응답의 updatedAt 그대로 — 그사이 누가 고쳤으면 409 */
             updatedAt: string;
         };
+        PayslipSplitSheetDto: {
+            /** @description 상세 siblings[].updatedAt 그대로 */
+            updatedAt: string;
+            payslipId: number;
+        };
+        PayslipSplitTotalDto: {
+            payslipItemMasterId: number;
+            /** @description 그달 합계(원). 0 이면 모든 참여 장에 0 */
+            amount: number;
+        };
+        SplitPayslipDeductionsDto: {
+            /** @description true 면 저장하지 않고 나눈 결과만 돌려준다(창의 미리 보기). 기본 false */
+            dryRun?: boolean;
+            /** @description 같은 달 모든 장 — 빠지거나 남는 장이 있으면 409 SPLIT_SHEETS_MISMATCH */
+            sheets: components["schemas"]["PayslipSplitSheetDto"][];
+            /** @description 나눌 항목마다 합계. 상세 deductionSplit.items 에 있는 항목만 */
+            totals: components["schemas"]["PayslipSplitTotalDto"][];
+        };
+        PayslipSplitSheetResultDto: {
+            employmentType: components["schemas"]["EmploymentType"];
+            payslipId: number;
+            /** @description YYYY-MM-DD */
+            periodStartDate: string;
+            /** @description YYYY-MM-DD */
+            periodEndDate: string;
+            taxableGrossAmount: number;
+            /**
+             * Format: date-time
+             * @description 저장했으면 저장 뒤 값, dryRun 이면 그대로
+             */
+            updatedAt: string;
+        };
+        PayslipSplitShareDto: {
+            payslipId: number;
+            amount: number;
+            /** @description 지금 그 칸 값. 미입력이면 null */
+            previousAmount: number | null;
+            /** @description 끝전을 받은 장 */
+            isRemainder: boolean;
+        };
+        PayslipSplitAllocationDto: {
+            itemCode: components["schemas"]["PayslipSplitItemCode"];
+            payslipItemMasterId: number;
+            itemName: string;
+            total: number;
+            /** @description 참여 장, 기간 순 */
+            shares: components["schemas"]["PayslipSplitShareDto"][];
+        };
+        SplitPayslipDeductionsResponseDto: {
+            dryRun: boolean;
+            /** @description 과세 지급액 합계(참여 장과 관계없이 묶음 전체) — 창의 「합계 기준」 표시용 */
+            taxableGrossTotal: number;
+            /** @description 기간 순 */
+            sheets: components["schemas"]["PayslipSplitSheetResultDto"][];
+            /** @description totals 순서 */
+            allocations: components["schemas"]["PayslipSplitAllocationDto"][];
+        };
         MyPayslipThisMonthDto: {
             /** @description YYYY-MM — 한국 시간 기준 이번 달 */
             month: string;
@@ -8593,6 +8766,8 @@ export interface components {
             periodStartDate: string;
             /** @description YYYY-MM-DD */
             periodEndDate: string;
+            /** @description 기간이 그 달 1일 ~ 말일이 아님(고용 형태가 바뀌어 나눈 장, PAY-25). 앱은 라벨 규칙으로 제목을 만든다(「12월 · 파트타이머(12/1 ~ 12/6)」) */
+            isSplit: boolean;
             /** @description 검토 중 — 보낸 뒤 확정을 취소해 관리자가 고치는 중이다. 금액 · 항목은 다시 보낼 때까지 싣지 않는다(null · 빈 목록) */
             correcting: boolean;
             /** @description 검토 중이면 null */
@@ -8622,7 +8797,7 @@ export interface components {
             thisMonth: components["schemas"]["MyPayslipThisMonthDto"];
             /** @description 이름순 */
             stores: components["schemas"]["MyPayslipStoreDto"][];
-            /** @description 점포 · 연도로 거른 명세서, 급여 기간 최신순 · 같은 달이면 최근에 받은(발송일) 것이 위 */
+            /** @description 점포 · 연도로 거른 명세서, 급여 기간의 달 최신순 · 같은 달이면 최근에 받은(발송일, 한국 날짜) 것이 위 · 같은 날이면 기간이 늦은 장이 위 */
             items: components["schemas"]["MyPayslipSummaryDto"][];
         };
         MyPayslipItemDto: {
@@ -8671,6 +8846,8 @@ export interface components {
             periodStartDate: string;
             /** @description YYYY-MM-DD */
             periodEndDate: string;
+            /** @description 기간이 그 달 1일 ~ 말일이 아님(고용 형태가 바뀌어 나눈 장, PAY-25). 앱은 라벨 규칙으로 제목을 만든다(「12월 · 파트타이머(12/1 ~ 12/6)」) */
+            isSplit: boolean;
             /** @description 검토 중 — 보낸 뒤 확정을 취소해 관리자가 고치는 중이다. 금액 · 항목은 다시 보낼 때까지 싣지 않는다(null · 빈 목록) */
             correcting: boolean;
             /** @description 검토 중이면 null */
@@ -9704,7 +9881,12 @@ export interface components {
             /** @description 정기 휴무 — 휴무 요일도 시각을 가질 수 있다 */
             isRegularHoliday: boolean;
             openTime: string | null;
+            /** @description 익일 마감이면 다음 날 시각이라 openTime 보다 이르다 */
             closeTime: string | null;
+            /** @description 24시간 영업 — openTime · closeTime 은 null */
+            isOpen24Hours: boolean;
+            /** @description 익일 마감 — closeTime 이 다음 날 시각 */
+            closesNextDay: boolean;
             /** @description 이 요일에 저장된 브레이크 타임. 저장은 묶음(평일 · 주말) 값을 요일마다 넣은 것이다. */
             breakStartTime: string | null;
             breakEndTime: string | null;
@@ -9712,7 +9894,7 @@ export interface components {
         StoreBreakTimeResponseDto: {
             /** @description HH:MM */
             startTime: string;
-            /** @description HH:MM */
+            /** @description HH:MM — startTime 보다 이르면 자정을 넘는 브레이크(익일) */
             endTime: string;
         };
         StoreBreakTimesResponseDto: {
@@ -9854,6 +10036,16 @@ export interface components {
         };
         StoreBusinessHourInputDto: {
             dayOfWeek: components["schemas"]["Weekday"];
+            /**
+             * @description 24시간 영업 — 시각은 null 로 보낸다. 생략하면 false
+             * @default false
+             */
+            isOpen24Hours: boolean;
+            /**
+             * @description 익일 마감 — 끝 시각이 다음 날(끝 < 시작, 예: 18:00 ~ 익일 02:00). 끝 = 시작(하루 내내)은 isOpen24Hours 로 보낸다. 생략하면 false
+             * @default false
+             */
+            closesNextDay: boolean;
             /** @description 정기 휴무 */
             isRegularHoliday: boolean;
             /**
@@ -9874,7 +10066,7 @@ export interface components {
              */
             startTime: string;
             /**
-             * @description 10분 단위 HH:MM, 시작보다 뒤.
+             * @description 10분 단위 HH:MM, 시작과 다르다. 시작보다 이르면 자정을 넘는 브레이크 — 묶음의 영업 요일이 모두 익일 마감 · 24시간일 때만 받는다.
              * @example 16:30
              */
             endTime: string;
@@ -19246,7 +19438,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description PAYSLIP_EXISTS — 이 직원의 이 달 명세서가 이미 있음(본문 payslipId) */
+            /** @description PAYSLIP_EXISTS — 이 직원의 이 달 장이 한 장이라도 있음(본문 payslipId = 기간이 가장 앞선 장) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -19592,7 +19784,7 @@ export interface operations {
                     "application/json": components["schemas"]["PayslipDetailResponseDto"];
                 };
             };
-            /** @description 본문 형식 오류 · 정직원 3.3% · 같은 항목 두 번 · 붙일 수 없는 항목 · 상여가 아닌 항목에 상여 종류 · 붙일 수 없는 상여 종류 · 합계 초과 · 플랫폼 계정의 X-Bp-Code-Id 누락 */
+            /** @description 본문 형식 오류 · 정직원 3.3% · WITHHOLDING_NOT_ALLOWED — 4대보험 가입 근로계약에 3.3%(끄는 저장만 받는다) · 같은 항목 두 번 · 붙일 수 없는 항목 · 상여가 아닌 항목에 상여 종류 · 붙일 수 없는 상여 종류 · 합계 초과 · 플랫폼 계정의 X-Bp-Code-Id 누락 */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -19822,7 +20014,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description PERIOD_NOT_ENDED — 확정할 수 있는 날(퇴직일 · 마지막 계약 종료일 · 급여 기간 마지막 날 가운데 가장 빠른 날의 다음 날, 그 계약의 보낸 갱신(작성 중 제외)이 기간 안에 시작하면 계약 종료일은 보지 않는다) 전 · DEDUCTION_MISSING — 금액 미입력: 비어 있는 공제 · 종류 있는 상여 줄(본문 items) · WORK_HOURS_MISSING — 금액이 있는데 근무시간이 빈 야간 · 휴일근로수당(본문 items) */
+            /** @description PAYSLIP_NEEDS_SPLIT — 고용 형태가 섞였는데 아직 나누지 않은 장(상세 needsSplit, 「출퇴근으로 다시 계산」으로 나눈다) · PERIOD_NOT_ENDED — 확정할 수 있는 날(퇴직일 · 마지막 계약 종료일 · 급여 기간 마지막 날 가운데 가장 빠른 날의 다음 날, 그 계약의 보낸 갱신(작성 중 제외)이 기간 안에 시작하면 계약 종료일은 보지 않는다. 나눈 장은 같은 달 마지막 장의 그날) 전 · WITHHOLDING_NOT_ALLOWED — 4대보험 가입 근로계약인데 3.3% 가 켜짐 · DEDUCTION_MISSING — 금액 미입력: 비어 있는 공제 · 종류 있는 상여 줄(본문 items) · WORK_HOURS_MISSING — 금액이 있는데 근무시간이 빈 야간 · 휴일근로수당(본문 items) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -19941,7 +20133,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description NO_EMAIL — 직원 앱 계정 없음(가입 전 · 탈퇴) */
+            /** @description NO_EMAIL — 직원 앱 계정 없음(가입 전 · 탈퇴) · SPLIT_SIBLING_NOT_CONFIRMED — 처음 보내는데 같은 달 다른 장이 확정 전(본문 payslipIds) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -19957,6 +20149,69 @@ export interface operations {
             };
             /** @description MAIL_NOT_CONFIGURED · APP_URL_NOT_CONFIGURED — 메일 설정 · 직원 앱 주소 없음 */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayslipsController_splitDeductions: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 대상 BP(bpCodeId). WHALE_ERP 메뉴 경로에서만 읽는다 — 없으면 소속 BP. 플랫폼 계정은 없는 BP · 플랫폼 BP 면 404, BP · 가맹 계정은 소속 BP 가 아니면 403 */
+                "X-Bp-Code-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitPayslipDeductionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SplitPayslipDeductionsResponseDto"];
+                };
+            };
+            /** @description 본문 형식 오류 · SPLIT_ITEM_DUPLICATED — 같은 항목 두 번 · SPLIT_ITEM_NOT_ALLOWED — 나눠 넣을 수 없는 항목(상세 deductionSplit.items 에 없음) · 플랫폼 계정의 X-Bp-Code-Id 누락 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 급여명세서 관리의 해당 권한(조회 · 등록 · 수정) 없음 · 직원 앱 토큰 · 사용 중인 관리자 계정이 아님 · BP · 가맹 계정의 다른 BP · 형식이 틀린 헤더 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 없는 명세서 · 관리 범위 밖 · 가려지는 명세서 · ID 형식 오류 · 플랫폼 계정의 X-Bp-Code-Id 가 없는 · 지운 · 플랫폼 BP 이거나 형식이 틀림(가드) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SPLIT_SHEET_NOT_EDITABLE — 같은 달에 확정 · 발송한 장이 있음(본문 payslipIds, dryRun 도) · SPLIT_SHEETS_MISMATCH — sheets 가 같은 달 장 목록과 다름 · PAYSLIP_STALE — 한 장이라도 updatedAt 이 다름(dryRun 은 보지 않는다) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_SPLIT_PAYSLIP — 나눈 장이 아님 · TAXABLE_TOTAL_ZERO — 어떤 항목의 참여 장 과세 지급액 합계가 0원 */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
