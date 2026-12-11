@@ -1,5 +1,8 @@
 # Bundle history
 
+## 2026-12-11
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 고용 형태가 바뀐 달 급여명세서 계약별 분할(WHALEERP-821): 나눈 명세서(`isSplit`)의 목록 · 상세 제목에 장 이름 「12월 · 파트타이머(12/1 ~ 12/6)」(`splitLabel` · `payslipListTitle` · `payslipDetailTitle`). `api-types.d.ts` 를 api staryu 의 openapi.json 으로 다시 만들었다.
+
 ## 2026-12-10
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 일자별 근무 내역 리뷰 반영(WHALEERP-794): 주휴를 주지 않은 주의 주휴 수당 금액도 api `weeklyHolidayAmount` 를 그대로 보이고, 금액 글자는 `formatWon` 을 같이 쓴다.
 
