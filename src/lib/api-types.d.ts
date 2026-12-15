@@ -2287,7 +2287,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 출퇴근으로 다시 계산 — 기본급 · 주휴수당 · 연장근로수당을 지금 출퇴근 기록으로 다시 계산하고 고친 값은 버린다(WHALEERP-227). 식대 · 자가운전보조금 · 육아수당은 미입력인 칸만 참조 계약 금액으로 채운다(WHALEERP-815). 장 기간 안에 고용 형태가 섞였으면 나눈다 — 이 장은 참조 계약의 구간으로 줄이고 나머지 구간은 새 초안(PAY-25, 응답 siblings 에 보인다). */
+        /** 출퇴근으로 다시 계산 — 기본급 · 주휴수당 · 연장근로수당을 지금 출퇴근 기록으로 다시 계산하고 고친 값은 버린다(WHALEERP-227). 식대 · 자가운전보조금 · 육아수당은 미입력인 칸만 참조 계약 금액으로 채운다(WHALEERP-815). 장 기간 안에 고용 형태가 섞였으면 나눈다 — 이 장은 참조 계약의 구간으로 줄이고 나머지 구간은 새 초안(PAY-25, 응답 siblings 에 보인다). 나머지 구간이 같은 달 · 같은 형태 장과 맞닿으면 새 초안 대신 그 장을 늘려 함께 다시 계산한다(WHALEERP-821 결정 기록 16). */
         post: operations["PayslipsController_recalculate"];
         delete?: never;
         options?: never;
@@ -19959,6 +19959,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description SPLIT_NEIGHBOR_NOT_EDITABLE — 새 구간과 맞닿은 같은 달 · 같은 고용 형태 명세서가 확정 · 발송이라 기간을 늘릴 수 없음(그 명세서를 확정 취소한 뒤 다시 계산, 아무것도 바꾸지 않음) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     PayslipsController_confirm: {
@@ -20015,7 +20022,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description PAYSLIP_NEEDS_SPLIT — 고용 형태가 섞였는데 아직 나누지 않은 장(상세 needsSplit, 「출퇴근으로 다시 계산」으로 나눈다) · PERIOD_NOT_ENDED — 확정할 수 있는 날(퇴직일 · 마지막 계약 종료일 · 급여 기간 마지막 날 가운데 가장 빠른 날의 다음 날, 그 계약의 보낸 갱신(작성 중 제외)이 기간 안에 시작하면 계약 종료일은 보지 않는다. 나눈 장은 같은 달 마지막 장의 그날) 전 · WITHHOLDING_NOT_ALLOWED — 4대보험 가입 근로계약인데 3.3% 가 켜짐 · DEDUCTION_MISSING — 금액 미입력: 비어 있는 공제 · 종류 있는 상여 줄(본문 items) · WORK_HOURS_MISSING — 금액이 있는데 근무시간이 빈 야간 · 휴일근로수당(본문 items) */
+            /** @description PAYSLIP_NEEDS_SPLIT — 고용 형태가 섞였는데 아직 나누지 않은 장, 또는 근로계약과 고용 형태가 맞지 않는 장(상세 needsSplit, 「출퇴근으로 다시 계산」으로 나누거나 계약에 맞춘다) · PERIOD_NOT_ENDED — 확정할 수 있는 날(퇴직일 · 마지막 계약 종료일 · 급여 기간 마지막 날 가운데 가장 빠른 날의 다음 날, 그 계약의 보낸 갱신(작성 중 제외)이 기간 안에 시작하면 계약 종료일은 보지 않는다. 나눈 장은 같은 달 마지막 장의 그날) 전 · WITHHOLDING_NOT_ALLOWED — 4대보험 가입 근로계약인데 3.3% 가 켜짐 · DEDUCTION_MISSING — 금액 미입력: 비어 있는 공제 · 종류 있는 상여 줄(본문 items) · WORK_HOURS_MISSING — 금액이 있는데 근무시간이 빈 야간 · 휴일근로수당(본문 items) */
             422: {
                 headers: {
                     [name: string]: unknown;
