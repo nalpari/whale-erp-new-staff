@@ -19,7 +19,7 @@ function GearIcon() {
 }
 
 // 알림함(목업 notify.html, WHALEERP-266). 종에서 들어온다(NOTI-5). 모든 근무지의 알림, 받은 지 14일 안의 것(NOTI-3).
-// 「더 보기」는 주소 ?more= 로 받는 건수를 늘린다 — 새로 고침해도 같은 만큼 보이고, 알림이 연 화면에서 뒤로 와도 같은 만큼이다(LST-04).
+// 「더 보기」는 주소 ?more= 로 받는 건수를 늘린다 — 새로 고침해도 같은 만큼 보이고, 알림이 연 화면에서 뒤로 와도 같은 만큼이다(LST-04). 누른 자리에서 아래로 이어 붙이고 방문 기록은 쌓지 않는다(scroll=false · replace).
 export default async function NotificationsPage({ searchParams }: PageProps<"/notifications">) {
   await requireSession();
   const more = notificationMore((await searchParams).more);

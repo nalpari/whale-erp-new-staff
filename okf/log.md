@@ -1,5 +1,8 @@
 # Bundle history
 
+## 2026-12-15
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 알림함 「더 보기」(WHALEERP-819): `scroll={false}` · `replace` 로 누른 자리에서 이어 붙이고 방문 기록을 쌓지 않는다. 20건씩 · 최대 200건 · `?more=N` · 상세에서 돌아올 때 분량 유지는 그대로.
+
 ## 2026-12-11
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 고용 형태가 바뀐 달 급여명세서 계약별 분할(WHALEERP-821): 나눈 명세서(`isSplit`)의 목록 · 상세 제목에 장 이름 「12월 · 파트타이머(12/1 ~ 12/6)」(`splitLabel` · `payslipListTitle` · `payslipDetailTitle`). `api-types.d.ts` 를 api staryu 의 openapi.json 으로 다시 만들었다. 나눈 장 제목은 말줄임 대신 낱말 단위로 줄을 바꿔 360px 폭에서도 기간이 보인다.
 
