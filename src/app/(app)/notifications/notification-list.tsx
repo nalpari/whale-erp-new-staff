@@ -101,7 +101,7 @@ export function NotificationList({
         ))}
       </ul>
       {moreHref && (
-        <Button variant="outline" href={moreHref}>
+        <Button variant="outline" href={moreHref} scroll={false} replace>
           더 보기
         </Button>
       )}

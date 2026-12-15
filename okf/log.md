@@ -1,5 +1,8 @@
 # Bundle history
 
+## 2026-12-15
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 알림함 「더 보기」(WHALEERP-819): `scroll={false}` · `replace` 로 누른 자리에서 이어 붙이고 방문 기록을 쌓지 않는다. 20건씩 · 최대 200건 · `?more=N` · 상세에서 돌아올 때 분량 유지는 그대로.
+
 ## 2026-12-10
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 일자별 근무 내역 리뷰 반영(WHALEERP-794): 주휴를 주지 않은 주의 주휴 수당 금액도 api `weeklyHolidayAmount` 를 그대로 보이고, 금액 글자는 `formatWon` 을 같이 쓴다.
 
