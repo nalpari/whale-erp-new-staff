@@ -128,23 +128,24 @@ function PayTable({ earnings, deductions, totals }: { earnings: SheetLine[]; ded
 /** ※ 계산 방법 — 흐린 회색 상자(#f8f9fb · 1px #e9edf5), 머리 아래 선 하나, 줄 사이 가로선 없이 24px · 13px(미리보기와 같다) */
 function CalcTable({ rows }: { rows: CalcRow[] }) {
   return (
-    <div className="flex flex-col gap-[6px] overflow-x-auto rounded-[4px] border border-[#e9edf5] bg-[#f8f9fb] px-[16px] py-[12px]">
+    <div className="flex flex-col gap-[6px] rounded-[4px] border border-[#e9edf5] bg-[#f8f9fb] px-[16px] py-[12px]">
       <p className="text-[14px] font-semibold text-[#3c4046]">※ 계산 방법</p>
-      <table className="w-full min-w-[480px] table-fixed border-collapse text-[13px] text-[#3c4046]">
+      {/* 폰 폭에서도 가로로 밀지 않는다 — 산출식은 줄을 바꿔 다 보인다(시급이 둘인 달은 「 + 」로 길어진다) */}
+      <table className="w-full table-fixed border-collapse text-[13px] text-[#3c4046]">
         <colgroup>
-          <col className="w-[150px]" />
+          <col className="w-[104px]" />
           <col />
-          <col className="w-[130px]" />
+          <col className="w-[96px]" />
         </colgroup>
         <thead>
           <tr className="h-[28px] border-b border-[#e5e5e5] text-[#888888]">
-            <th scope="col" className="px-[10px] text-left font-medium">
+            <th scope="col" className="pr-[6px] text-left font-medium">
               항목
             </th>
-            <th scope="col" className="px-[10px] text-left font-medium">
+            <th scope="col" className="px-[6px] text-left font-medium">
               산출식
             </th>
-            <th scope="col" className="px-[10px] text-right font-medium">
+            <th scope="col" className="pl-[6px] text-right font-medium">
               금액
             </th>
           </tr>
@@ -152,9 +153,9 @@ function CalcTable({ rows }: { rows: CalcRow[] }) {
         <tbody className="[&>tr:first-child>td]:pt-[4px]">
           {rows.map((r) => (
             <tr key={r.key} className="h-[24px]">
-              <td className="px-[10px] text-left text-[#888888]">{r.name}</td>
-              <td className="px-[10px] text-left whitespace-nowrap tabular-nums">{r.formula}</td>
-              <td className="px-[10px] text-right whitespace-nowrap tabular-nums">{won(r.amount)}</td>
+              <td className="py-[3px] pr-[6px] text-left align-top break-keep text-[#888888]">{r.name}</td>
+              <td className="px-[6px] py-[3px] text-left align-top break-keep tabular-nums">{r.formula}</td>
+              <td className="py-[3px] pl-[6px] text-right align-top whitespace-nowrap tabular-nums">{won(r.amount)}</td>
             </tr>
           ))}
         </tbody>
