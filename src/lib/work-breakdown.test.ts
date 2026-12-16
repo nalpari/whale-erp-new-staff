@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PayslipWorkBreakdown, PayslipWorkDay, PayslipWorkWeek } from "./payslips.ts";
-import { calcRows, withItemAmounts, workBreakdownRows, workHoursText } from "./work-breakdown.ts";
+import { calculationRows, withItemAmounts, workBreakdownRows, workHoursText } from "./work-breakdown.ts";
 
 const WEEKDAY: Record<string, string> = { MON: "월", TUE: "화", WED: "수", THU: "목", FRI: "금", SAT: "토", SUN: "일" };
 const REASON: Record<string, string> = {
@@ -93,9 +93,9 @@ test("주마다 날짜 줄 → 주간 소계 → 주휴 수당 → 주간 소계
     { key: "2026-11-30/subtotal", kind: "summary", date: "", weekday: "", label: "주간 소계", note: null, hours: "14.5 h", wage: "", amount: "146,438 원" },
     { key: "2026-11-30/holiday", kind: "summary", date: "", weekday: "", label: "주휴 수당", note: null, hours: "2.7 h", wage: "10,030 원", amount: "27,081 원" },
     { key: "2026-11-30/total", kind: "summary", date: "", weekday: "", label: "주간 소계(주휴 포함)", note: null, hours: "17.2 h", wage: "", amount: "173,519 원" },
-    { key: "month/work", kind: "summary", date: "", weekday: "", label: "기본급", note: null, hours: "13.5 h", wage: "10,030 원", amount: "135,405 원", calc: { minutes: 810, wage: 10_030, amount: 135_405 } },
-    { key: "month/overtime", kind: "summary", date: "", weekday: "", label: "연장근로수당", note: null, hours: "1 h", wage: "", amount: "11,033 원", calc: { minutes: 60, wage: 10_030, amount: 11_033 } },
-    { key: "month/holiday", kind: "summary", date: "", weekday: "", label: "주휴수당", note: null, hours: "2.7 h", wage: "10,030 원", amount: "27,081 원", calc: { minutes: 162, wage: 10_030, amount: 27_081 } },
+    { key: "month/work", kind: "summary", date: "", weekday: "", label: "기본급", note: null, hours: "13.5 h", wage: "10,030 원", amount: "135,405 원", calculation: { minutes: 810, wage: 10_030, amount: 135_405 } },
+    { key: "month/overtime", kind: "summary", date: "", weekday: "", label: "연장근로수당", note: null, hours: "1 h", wage: "", amount: "11,033 원", calculation: { minutes: 60, wage: 10_030, amount: 11_033 } },
+    { key: "month/holiday", kind: "summary", date: "", weekday: "", label: "주휴수당", note: null, hours: "2.7 h", wage: "10,030 원", amount: "27,081 원", calculation: { minutes: 162, wage: 10_030, amount: 27_081 } },
     { key: "total", kind: "summary", date: "", weekday: "", label: "급여 소계", note: null, hours: "17.2 h", wage: "10,030 원", amount: "173,519 원" },
   ]);
 });
@@ -261,7 +261,7 @@ test("관리자가 고친 지급 항목 금액은 한 달 합계 줄 · 급여 �
 });
 
 // ※ 계산 방법 — 관리자 미리보기 · api PDF 와 같은 글자(근로기준법 시행령 제27조의2, 2026-12-11 통합테스트)
-const calcItem = (id: number, itemCode: string, itemName: string, over: Record<string, unknown> = {}) => ({
+const calculationItem = (id: number, itemCode: string, itemName: string, over: Record<string, unknown> = {}) => ({
   payslipItemId: id,
   itemCode,
   itemName,
@@ -273,58 +273,58 @@ const calcItem = (id: number, itemCode: string, itemName: string, over: Record<s
   ...over,
 });
 const monthRows = [
-  { key: "month/work", kind: "summary", date: "", weekday: "", label: "기본급", note: null, hours: "13.33 h", wage: "10,320 원", amount: "137,600 원", calc: { minutes: 800, wage: 10_320, amount: 137_600 } },
-  { key: "month/overtime", kind: "summary", date: "", weekday: "", label: "연장근로수당", note: null, hours: "3 h", wage: "", amount: "46,440 원", calc: { minutes: 180, wage: 10_320, amount: 46_440 } },
-  { key: "month/holiday", kind: "summary", date: "", weekday: "", label: "주휴수당", note: null, hours: "3.1 h", wage: "10,320 원", amount: "31,992 원", calc: { minutes: 186, wage: 10_320, amount: 31_992 } },
-] as Parameters<typeof calcRows>[1];
-const calcOf = (items: ReturnType<typeof calcItem>[], over: Partial<Parameters<typeof calcRows>[0]> = {}, rows = monthRows) =>
-  calcRows({ isPremiumApplied: true, isWithholdingApplied: false, grossPayAmount: 1_250_000, items, ...over }, rows).map((r) => [r.name, r.formula, r.amount]);
+  { key: "month/work", kind: "summary", date: "", weekday: "", label: "기본급", note: null, hours: "13.33 h", wage: "10,320 원", amount: "137,600 원", calculation: { minutes: 800, wage: 10_320, amount: 137_600 } },
+  { key: "month/overtime", kind: "summary", date: "", weekday: "", label: "연장근로수당", note: null, hours: "3 h", wage: "", amount: "46,440 원", calculation: { minutes: 180, wage: 10_320, amount: 46_440 } },
+  { key: "month/holiday", kind: "summary", date: "", weekday: "", label: "주휴수당", note: null, hours: "3.1 h", wage: "10,320 원", amount: "31,992 원", calculation: { minutes: 186, wage: 10_320, amount: 31_992 } },
+] as Parameters<typeof calculationRows>[1];
+const calculationOf = (items: ReturnType<typeof calculationItem>[], over: Partial<Parameters<typeof calculationRows>[0]> = {}, rows = monthRows) =>
+  calculationRows({ isPremiumApplied: true, isWithholdingApplied: false, grossPayAmount: 1_250_000, items, ...over }, rows).map((r) => [r.name, r.formula, r.amount]);
 
 test("계산 방법 — 기본급 · 주휴수당은 「N시간 M분 × 시급」, 연장은 × 1.5배, 0 원 줄 · 식 없는 줄(상여 · 비과세)은 없다", () => {
   const items = [
-    calcItem(1, "BASE_PAY", "기본급", { calculatedAmount: 137_600 }),
-    calcItem(2, "WEEKLY_HOLIDAY_PAY", "주휴수당", { calculatedAmount: 31_992 }),
-    calcItem(3, "OVERTIME_PAY", "연장근로수당", { calculatedAmount: 46_440, workMinutes: 180 }),
-    calcItem(4, "BONUS", "상여", { adjustedAmount: 50_000 }),
-    calcItem(5, "NIGHT_WORK_PAY", "야간근로수당", { calculatedAmount: 0 }),
+    calculationItem(1, "BASE_PAY", "기본급", { calculatedAmount: 137_600 }),
+    calculationItem(2, "WEEKLY_HOLIDAY_PAY", "주휴수당", { calculatedAmount: 31_992 }),
+    calculationItem(3, "OVERTIME_PAY", "연장근로수당", { calculatedAmount: 46_440, workMinutes: 180 }),
+    calculationItem(4, "BONUS", "상여", { adjustedAmount: 50_000 }),
+    calculationItem(5, "NIGHT_WORK_PAY", "야간근로수당", { calculatedAmount: 0 }),
   ];
-  assert.deepEqual(calcOf(items), [
+  assert.deepEqual(calculationOf(items), [
     ["기본급", "13시간 20분 × 10,320 원", 137_600],
     ["주휴수당", "3시간 6분 × 10,320 원", 31_992],
     ["연장근로수당", "3시간 × 10,320 원 × 1.5배", 46_440],
   ]);
   // 시간 × 시급 × 배율이 금액과 다르면(앞 달 근무 연장 가산 · 날마다 반올림) 식 대신 「일자별 근무 내역 합계」
-  assert.equal(calcOf(items, { isPremiumApplied: false })[2][1], "일자별 근무 내역 합계");
+  assert.equal(calculationOf(items, { isPremiumApplied: false })[2][1], "일자별 근무 내역 합계");
 });
 
 test("계산 방법 — 고친 금액은 「사업장 지급 금액」(연장 · 야간 · 휴일은 시간 함께), 시급이 둘인 달은 「일자별 근무 내역 합계」 · 표가 없으면 api 식", () => {
   assert.deepEqual(
-    calcOf([
-      calcItem(1, "BASE_PAY", "기본급", { calculatedAmount: 137_600, adjustedAmount: 140_000 }),
-      calcItem(3, "OVERTIME_PAY", "연장근로수당", { calculatedAmount: 46_440, adjustedAmount: 20_000, workMinutes: 180 }),
-      calcItem(4, "HOLIDAY_WORK_PAY", "휴일근로수당", { adjustedAmount: 30_000, workMinutes: 120 }),
+    calculationOf([
+      calculationItem(1, "BASE_PAY", "기본급", { calculatedAmount: 137_600, adjustedAmount: 140_000 }),
+      calculationItem(3, "OVERTIME_PAY", "연장근로수당", { calculatedAmount: 46_440, adjustedAmount: 20_000, workMinutes: 180 }),
+      calculationItem(4, "HOLIDAY_WORK_PAY", "휴일근로수당", { adjustedAmount: 30_000, workMinutes: 120 }),
     ]).map((r) => r[1]),
     ["사업장 지급 금액", "3 h · 사업장 지급 금액", "2 h · 사업장 지급 금액"],
   );
-  const base = calcItem(1, "BASE_PAY", "기본급", { calculatedAmount: 137_600, calculationText: "8.0시간 × 10,030원 + 5.3시간 × 10,320원" });
-  const twoWages = [{ ...monthRows![0], wage: "", calc: { minutes: 800, wage: null, amount: 137_600 } }];
-  assert.equal(calcOf([base], {}, twoWages)[0][1], "일자별 근무 내역 합계");
-  assert.equal(calcOf([base], {}, null)[0][1], "8.0시간 × 10,030원 + 5.3시간 × 10,320원");
+  const base = calculationItem(1, "BASE_PAY", "기본급", { calculatedAmount: 137_600, calculationText: "8.0시간 × 10,030원 + 5.3시간 × 10,320원" });
+  const twoWages = [{ ...monthRows![0], wage: "", calculation: { minutes: 800, wage: null, amount: 137_600 } }];
+  assert.equal(calculationOf([base], {}, twoWages)[0][1], "일자별 근무 내역 합계");
+  assert.equal(calculationOf([base], {}, null)[0][1], "8.0시간 × 10,030원 + 5.3시간 × 10,320원");
 });
 
 test("계산 방법 — 3.3% 는 지급액계 × 3% · 사업소득세 × 10%(10원 미만 버림), 다르면 「사업장 공제 금액」", () => {
   const tax = (income: number, local: number) => [
-    calcItem(7, "BUSINESS_INCOME_TAX", "사업소득세(3%)", { itemCategory: "WITHHOLDING", calculatedAmount: income }),
-    calcItem(8, "BUSINESS_LOCAL_INCOME_TAX", "지방소득세(0.3%)", { itemCategory: "WITHHOLDING", calculatedAmount: local }),
+    calculationItem(7, "BUSINESS_INCOME_TAX", "사업소득세(3%)", { itemCategory: "WITHHOLDING", calculatedAmount: income }),
+    calculationItem(8, "BUSINESS_LOCAL_INCOME_TAX", "지방소득세(0.3%)", { itemCategory: "WITHHOLDING", calculatedAmount: local }),
   ];
-  assert.deepEqual(calcOf(tax(37_500, 3_750), { isWithholdingApplied: true }), [
+  assert.deepEqual(calculationOf(tax(37_500, 3_750), { isWithholdingApplied: true }), [
     ["사업소득세(3%)", "1,250,000 × 3%", 37_500],
     ["지방소득세(0.3%)", "37,500 × 10%", 3_750],
   ]);
   assert.deepEqual(
-    calcOf(tax(30_000, 3_750), { isWithholdingApplied: true }).map((r) => r[1]),
+    calculationOf(tax(30_000, 3_750), { isWithholdingApplied: true }).map((r) => r[1]),
     ["사업장 공제 금액", "사업장 공제 금액"],
   );
   // 3.3% 를 끄면 줄이 없다
-  assert.deepEqual(calcOf(tax(37_500, 3_750)), []);
+  assert.deepEqual(calculationOf(tax(37_500, 3_750)), []);
 });

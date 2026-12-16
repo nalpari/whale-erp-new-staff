@@ -20,7 +20,7 @@ export type WorkBreakdownRow = {
   wage: string;
   amount: string;
   /** 한 달 합계 줄(기본급 · 연장근로수당 · 주휴수당)만 — 계산 방법 식을 셀 분 · 시급(한 달에 하나일 때만) · 출퇴근으로 셈한 금액 */
-  calc?: { minutes: number; wage: number | null; amount: number };
+  calculation?: { minutes: number; wage: number | null; amount: number };
 };
 
 /** 표 안 시간 글자 — 근로계약 소정근로시간 표(detail-format.ts hoursText)와 같은 「8 h」 · 「6.5 h」 · 「7.83 h」. 지급 항목의 「7시간 50분」과 다르다 */
@@ -200,18 +200,18 @@ export function workBreakdownRows(
   const holidayAmount = sum((w) => w.weeklyHolidayAmount);
   rows.push({
     ...summary("month/work", "기본급", workHoursText(workMinutes - overtimeMinutes), single(dayWages), won(baseAmount)),
-    calc: { minutes: workMinutes - overtimeMinutes, wage: one(dayWages), amount: baseAmount },
+    calculation: { minutes: workMinutes - overtimeMinutes, wage: one(dayWages), amount: baseAmount },
   });
   // 연장 시간에는 앞 달 날 연장 가산 시간도 더한다 — 금액에 들어 있어서. 시급은 배율이 섞여 비운다
   if (overtimeMinutes > 0 || overtimeAmount > 0)
     rows.push({
       ...summary("month/overtime", "연장근로수당", workHoursText(overtimeMinutes + sum((w) => w.priorMonthOvertimeMinutes)), "", won(overtimeAmount)),
       // 식은 이 달 날 연장만 센다 — 앞 달 근무 연장 가산이 섞이면 금액이 맞지 않아 식 대신 「일자별 근무 내역 합계」가 된다
-      calc: { minutes: overtimeMinutes, wage: one(dayWages), amount: overtimeAmount },
+      calculation: { minutes: overtimeMinutes, wage: one(dayWages), amount: overtimeAmount },
     });
   rows.push({
     ...summary("month/holiday", "주휴수당", workHoursText(holidayMinutes), single(holidayWages), won(holidayAmount)),
-    calc: { minutes: holidayMinutes, wage: one(holidayWages), amount: holidayAmount },
+    calculation: { minutes: holidayMinutes, wage: one(holidayWages), amount: holidayAmount },
   });
   rows.push(summary("total", "급여 소계", workHoursText(workMinutes + holidayMinutes), single([...dayWages, ...holidayWages]), won(b.totalAmount)));
   return rows;
@@ -245,27 +245,27 @@ export function withItemAmounts(rows: WorkBreakdownRow[], items: readonly Pick<P
 }
 
 /** 명세서 「계산 방법」 표 한 줄 — 항목 · 산출식 · 금액 */
-export interface CalcRow {
+export interface CalculationRow {
   key: number;
   name: string;
   formula: string;
   amount: number;
 }
 
-type CalcItem = Pick<PayslipItem, "payslipItemId" | "itemCode" | "itemName" | "itemCategory" | "calculatedAmount" | "adjustedAmount" | "workMinutes" | "calculationText">;
+type CalculationItem = Pick<PayslipItem, "payslipItemId" | "itemCode" | "itemName" | "itemCategory" | "calculatedAmount" | "adjustedAmount" | "workMinutes" | "calculationText">;
 
 /**
- * 「계산 방법」 표 줄 — 근로기준법 시행령 제27조의2(항목별 계산방법 · 연장 · 야간 · 휴일근로 시간 수). 관리자 미리보기(whale-erp-front payslip-review.tsx calcRows)와
+ * 「계산 방법」 표 줄 — 근로기준법 시행령 제27조의2(항목별 계산방법 · 연장 · 야간 · 휴일근로 시간 수). 관리자 미리보기(whale-erp-front payslip-review.tsx calculationRows)와
  * 같은 규칙 · 글자다(2026-12-11 통합테스트 사용자 지정). 시스템 계산 항목은 식(기본급 「136.5 h × 10,500 원」 · 연장근로수당 「2 h × 10,500 원 × 1.5배」),
  * 관리자가 고친 금액 · 직접 입력하는 야간 · 휴일근로수당은 시간 + 「사업장 지급 금액」, 고친 3.3% 는 「사업장 공제 금액」. 식이 없는 줄(상여 · 비과세 · 4대보험)과 0원 줄은 두지 않는다
  */
-export function calcRows(
-  payslip: { isPremiumApplied: boolean | null; isWithholdingApplied: boolean; grossPayAmount: number | null; items: readonly CalcItem[] },
+export function calculationRows(
+  payslip: { isPremiumApplied: boolean | null; isWithholdingApplied: boolean; grossPayAmount: number | null; items: readonly CalculationItem[] },
   rows: readonly WorkBreakdownRow[] | null,
-): CalcRow[] {
-  const out: CalcRow[] = [];
-  const amountOf = (i: CalcItem) => i.adjustedAmount ?? i.calculatedAmount ?? 0;
-  const edited = (i: CalcItem) => i.adjustedAmount !== null && i.adjustedAmount !== i.calculatedAmount;
+): CalculationRow[] {
+  const out: CalculationRow[] = [];
+  const amountOf = (i: CalculationItem) => i.adjustedAmount ?? i.calculatedAmount ?? 0;
+  const edited = (i: CalculationItem) => i.adjustedAmount !== null && i.adjustedAmount !== i.calculatedAmount;
   const month = (key: string) => rows?.find((r) => r.key === key);
   const paid = (minutes: number | null) => (minutes ? `${workHoursText(minutes)} · 사업장 지급 금액` : "사업장 지급 금액");
   for (const i of payslip.items) {
@@ -275,13 +275,13 @@ export function calcRows(
     if (i.itemCode === "BASE_PAY" || i.itemCode === "WEEKLY_HOLIDAY_PAY") {
       const r = month(i.itemCode === "BASE_PAY" ? "month/work" : "month/holiday");
       // 시간 × 시급이 금액과 꼭 같을 때만 식(exactFormula), 아니면 「일자별 근무 내역 합계」 — 관리자 미리보기와 같다(2026-12-11 통합테스트 리뷰)
-      formula = edited(i) ? "사업장 지급 금액" : r?.calc ? (exactFormula(r.calc.minutes, r.calc.wage, amount) ?? WORK_TABLE_SUM) : i.calculationText;
+      formula = edited(i) ? "사업장 지급 금액" : r?.calculation ? (exactFormula(r.calculation.minutes, r.calculation.wage, amount) ?? WORK_TABLE_SUM) : i.calculationText;
     } else if (i.itemCode === "OVERTIME_PAY") {
-      const calc = month("month/overtime")?.calc;
+      const calculation = month("month/overtime")?.calculation;
       formula = edited(i)
         ? paid(i.workMinutes)
-        : calc && payslip.isPremiumApplied !== null
-          ? (exactFormula(calc.minutes, calc.wage, amount, payslip.isPremiumApplied ? 1.5 : 1) ?? WORK_TABLE_SUM)
+        : calculation && payslip.isPremiumApplied !== null
+          ? (exactFormula(calculation.minutes, calculation.wage, amount, payslip.isPremiumApplied ? 1.5 : 1) ?? WORK_TABLE_SUM)
           : i.calculationText;
     } else if (i.itemCode === "NIGHT_WORK_PAY" || i.itemCode === "HOLIDAY_WORK_PAY") {
       formula = paid(i.workMinutes);

@@ -19,7 +19,7 @@ import {
 import { kstDateLabel } from "@/lib/profile";
 import { getPayslip } from "@/lib/payslips";
 import { requireSession } from "@/lib/session";
-import { calcRows, withItemAmounts, workBreakdownRows } from "@/lib/work-breakdown";
+import { calculationRows, withItemAmounts, workBreakdownRows } from "@/lib/work-breakdown";
 import { ChangedToast } from "../../me/changed-toast";
 import { CorrectingBadge } from "../_components/correcting-badge";
 import { ExportButton } from "../_components/export-button";
@@ -155,7 +155,7 @@ export default async function PayslipPage({ params, searchParams }: PageProps<"/
             earnings={sheetLines(earnings)}
             deductions={sheetLines(deductions)}
             totals={{ gross: grossPayAmount, deduction: totalDeductionAmount, net: netPayAmount }}
-            calc={calcRows({ ...payslip, items }, workRows)}
+            calculation={calculationRows({ ...payslip, items }, workRows)}
           />
           {/* null(검토 중)은 false 로 다루지 않는다 — 저장된 값이 false 일 때만 */}
           {payslip.isPremiumApplied === false && (

@@ -1,5 +1,5 @@
 import { formatWon } from "@/lib/payslip-rules";
-import type { CalcRow, WorkBreakdownRow } from "@/lib/work-breakdown";
+import type { CalculationRow, WorkBreakdownRow } from "@/lib/work-breakdown";
 
 // 급여명세서 본문 — 관리자 웹 [급여명세서 미리보기](whale-erp-front payslip-review.tsx PayslipPreview)와 같은 표 · 색 · 글자다. 사장님이 미리보기로 본
 // 명세서와 직원이 받는 명세서가 같아야 해서 관리자 쪽 값을 그대로 적었다(2026-12-11 통합테스트 사용자 지정). 관리자 쪽을 고치면 여기도 같이 고친다.
@@ -126,7 +126,7 @@ function PayTable({ earnings, deductions, totals }: { earnings: SheetLine[]; ded
 }
 
 /** ※ 계산 방법 — 흐린 회색 상자(#f8f9fb · 1px #e9edf5), 머리 아래 선 하나, 줄 사이 가로선 없이 24px · 13px(미리보기와 같다) */
-function CalcTable({ rows }: { rows: CalcRow[] }) {
+function CalculationTable({ rows }: { rows: CalculationRow[] }) {
   return (
     <div className="flex flex-col gap-[6px] rounded-[4px] border border-[#e9edf5] bg-[#f8f9fb] px-[16px] py-[12px]">
       <p className="text-[14px] font-semibold text-[#3c4046]">※ 계산 방법</p>
@@ -165,9 +165,9 @@ export function PayslipSheet({
   earnings,
   deductions,
   totals,
-  calc,
+  calculation,
 }: {
-  calc: CalcRow[];
+  calculation: CalculationRow[];
   workRows: WorkBreakdownRow[] | null;
   earnings: SheetLine[];
   deductions: SheetLine[];
@@ -182,7 +182,7 @@ export function PayslipSheet({
         </div>
       )}
       <PayTable earnings={earnings} deductions={deductions} totals={totals} />
-      {calc.length > 0 && <CalcTable rows={calc} />}
+      {calculation.length > 0 && <CalculationTable rows={calculation} />}
     </section>
   );
 }
