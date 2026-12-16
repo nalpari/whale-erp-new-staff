@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { Alert, Button, Card, HeroCard, Notice, PageHeader, StoreMark } from "@/components/common";
+import { Alert, Button, Card, Notice, PageHeader, StoreMark } from "@/components/common";
 import { getEnumOrEmpty } from "@/lib/enums";
 import {
-  formatWon,
   historyEntries,
   isEarning,
   isItemShown,
+  sortDeductions,
+  itemAmount,
   monthLabel,
   parsePayslipId,
   payslipDownloadAlert,
@@ -18,13 +19,12 @@ import {
 import { kstDateLabel } from "@/lib/profile";
 import { getPayslip } from "@/lib/payslips";
 import { requireSession } from "@/lib/session";
-import { workBreakdownView } from "@/lib/work-breakdown";
+import { calculationRows, withItemAmounts, workBreakdownRows } from "@/lib/work-breakdown";
 import { ChangedToast } from "../../me/changed-toast";
 import { CorrectingBadge } from "../_components/correcting-badge";
 import { ExportButton } from "../_components/export-button";
 import { PayFrame } from "../_components/pay-frame";
-import { PayTable } from "../_components/pay-table";
-import { WorkBreakdown } from "../_components/work-breakdown";
+import { PayslipSheet, type SheetLine } from "../_components/payslip-sheet";
 
 export const metadata: Metadata = { title: "급여명세서 · Whale ERP" };
 
@@ -34,7 +34,7 @@ export const metadata: Metadata = { title: "급여명세서 · Whale ERP" };
 // 데모 resent 와 같이 다시 보낸 명세서는 맨 위 상자 「받은 날」 줄에 가장 최근에 받은 날을 적는다. 아래 「실제 급여 지급은 …」 안내는 없앴다(2026-11-23 사용자 지정).
 // 보낸 뒤 확정을 취소해 고치는 중이면(api correcting) 「검토 중」과 안내만 — 금액 · 항목 · 내보내기는 다시 받을 때까지 없다
 // (2026-10-21 사용자 결정, 고치는 중인 값을 보이지 않게).
-// 가산을 끈 명세서는 지급 아래 안내 문장(PAY-05, WHALEERP-813) — 관리자 검토 화면 · PDF 와 같은 글자.
+// 가산을 끈 명세서는 명세서 표 아래 안내 문장(PAY-05, WHALEERP-813) — 관리자 검토 화면 · PDF 와 같은 글자.
 const PREMIUM_OFF_NOTE = "상시 근로자 5인 미만 사업장으로 연장 · 야간 · 휴일근로 가산수당을 적용하지 않았습니다.";
 
 export default async function PayslipPage({ params, searchParams }: PageProps<"/pay/[payslipId]">) {
@@ -68,14 +68,29 @@ export default async function PayslipPage({ params, searchParams }: PageProps<"/
   // 4대보험 줄은 근로계약의 가입 체크대로만(api 가 준 가입 여부, WHALEERP-756)
   const items = payslip.items.filter((i) => isItemShown(i, payslip.isWithholdingApplied, payslip));
   const earnings = items.filter(isEarning);
-  const deductions = items.filter((i) => !isEarning(i));
+  const deductions = sortDeductions(items.filter((i) => !isEarning(i)));
   // 파트타이머 일자별 근무 내역(WHALEERP-794, S-LISIJZ) — 「검토 중」이면 금액 · 항목처럼 가린다(PAY-20). 요일 · 주휴 까닭 한글은 GET /enums 이고
   // 표가 있을 때만 받는다. enum 이 잠시 실패하면 값 그대로 보인다(getEnumOrEmpty).
   const [weekdays, holidayStatuses] =
     !correcting && payslip.workBreakdown
       ? await Promise.all([getEnumOrEmpty("Weekday"), getEnumOrEmpty("PayslipWeeklyHolidayStatus")])
       : [[], []];
-  const breakdown = correcting ? null : workBreakdownView(payslip, { weekdays, holidayStatuses });
+  // 관리자 미리보기와 같은 표 줄 — 그 달 1일 ~ 말일 모든 날짜, 한 달 합계는 지급 항목 금액(고친 값)에 맞춘다(2026-12-11 통합테스트 사용자 지정)
+  const labelOf = (list: readonly { value: string; label: string }[], v: string) => list.find((e) => e.value === v)?.label ?? v;
+  const workRows =
+    correcting || !payslip.workBreakdown
+      ? null
+      : withItemAmounts(
+          workBreakdownRows(
+            payslip.workBreakdown,
+            { weekday: (v) => labelOf(weekdays, v), holidayStatus: (v) => labelOf(holidayStatuses, v) },
+            { start: payslip.periodStartDate, end: payslip.periodEndDate },
+          ),
+          payslip.items,
+        );
+  // 미리보기와 같은 항목 줄 — 금액이 0 인 줄은 두지 않고, 비과세는 이름 뒤 「(비과세)」(3.3% 원천징수에는 비과세가 없어 붙이지 않는다)
+  const sheetLines = (list: typeof items): SheetLine[] =>
+    list.flatMap((i) => (itemAmount(i) === 0 ? [] : [{ key: i.payslipItemId, name: i.itemName + (i.isTaxFree && !payslip.isWithholdingApplied ? "(비과세)" : ""), amount: itemAmount(i) }]));
   // PDF 받기가 실패해 돌아왔다(pdf/route.ts). 안내를 띄운 뒤 주소의 `?download=` 는 지운다 — 새로 고칠 때마다 다시 뜨지 않게.
   const keepQuery = payslipKeepQuery((name) => (typeof raw[name] === "string" ? raw[name] : null));
   const downloadAlert = payslipDownloadAlert(raw.download);
@@ -127,33 +142,25 @@ export default async function PayslipPage({ params, searchParams }: PageProps<"/
 
       {correcting ? (
         <Notice icon={<Image src="/icons/pencil.svg" alt="" width={11.719} height={13.719} />}>
-          <strong>관리자가 이 명세서를 다시 검토하고 있습니다.</strong> 다시 받으면 바뀐 금액과 항목을 볼 수 있습니다.
+          {/* 문장마다 줄을 바꾸고 「다시 받으면」 대신 무엇이 일어나면인지(다시 발송) 말한다(2026-12-11 통합테스트 사용자 지정) */}
+          <strong className="block">관리자가 급여명세서를 다시 검토하고 있습니다.</strong>
+          <span className="block">급여명세서를 다시 받으면 변경된 금액과 항목을 확인할 수 있습니다.</span>
         </Notice>
       ) : (
         <>
-          {/* 실지급액: 목록의 이번 달 카드와 같은 짙은 남색(급여 화면에서 가장 먼저 볼 숫자). 정돈 시안 카드형(2026-11-20 사용자 지정)으로
-              지급 · 공제 카드 위로 올리고 아래에 지급 · 공제 합계를 한 줄로 둔다. */}
-          <HeroCard tone="navy">
-            {/* 높이를 줄였다 — 위아래 16 · 금액 26px · 합계 줄 위 8(2026-11-25 사용자 지정) */}
-            <div className="flex flex-col gap-[2px]">
-              <p className="text-[13px] opacity-70">실지급액</p>
-              <p className="font-bold tabular-nums">
-                <span className="text-[26px]">{formatWon(netPayAmount)}</span>
-                <span className="text-[17px]"> 원</span>
-              </p>
-              <p className="mt-[8px] flex gap-[18px] border-t border-white/15 pt-[10px] text-[13px] tabular-nums opacity-80">
-                <span>지급 {formatWon(grossPayAmount)}원</span>
-                <span>공제 {formatWon(totalDeductionAmount)}원</span>
-              </p>
-            </div>
-          </HeroCard>
-          {breakdown && <WorkBreakdown view={breakdown} />}
-          <PayTable head="지급" items={earnings} total={grossPayAmount} />
+          {/* 관리자 [급여명세서 미리보기]와 같은 표 — 일자별 근무 내역(파트타이머) → 지급 · 공제 · 실지급액(2026-12-11 통합테스트 사용자 지정 — 전엔 실지급액 카드 ·
+              지급 · 공제 카드 · 세 칸 일자별 표로 사장님이 본 것과 달랐다) */}
+          <PayslipSheet
+            workRows={workRows}
+            earnings={sheetLines(earnings)}
+            deductions={sheetLines(deductions)}
+            totals={{ gross: grossPayAmount, deduction: totalDeductionAmount, net: netPayAmount }}
+            calculation={calculationRows({ ...payslip, items }, workRows)}
+          />
           {/* null(검토 중)은 false 로 다루지 않는다 — 저장된 값이 false 일 때만 */}
           {payslip.isPremiumApplied === false && (
             <p className="px-[4px] text-[12px] leading-[1.5] break-keep text-staff-text-muted">{PREMIUM_OFF_NOTE}</p>
           )}
-          <PayTable head="공제" items={deductions} total={totalDeductionAmount} />
         </>
       )}
 

@@ -1,7 +1,15 @@
 # Bundle history
 
+## 2026-12-16
+
+* **Update**: [whale-erp-staff](/whale-erp-staff.md) — 급여명세서 상세 리뷰 반영(12-11 통합테스트 작업): 공제 줄 순서를 관리자 미리보기와 같게(`sortDeductions`), 계산 방법 식은 시간 × 시급이 금액과 꼭 같을 때만(`exactFormula`, 아니면 「일자별 근무 내역 합계」), 산출식 줄바꿈(폰 폭에서 금액 칸에 겹쳤다), 3.3% 명세서 「(비과세)」 없음, 주간 소계 시급 비움. 지운 지급 표 · 일자별 표 옛 설명을 걷어냄.
+
 ## 2026-12-15
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 알림함 「더 보기」(WHALEERP-819): `scroll={false}` · `replace` 로 누른 자리에서 이어 붙이고 방문 기록을 쌓지 않는다. 20건씩 · 최대 200건 · `?more=N` · 상세에서 돌아올 때 분량 유지는 그대로.
+
+## 2026-12-11
+
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 통합테스트 반영: 급여명세서 상세를 관리자 미리보기와 같은 표(일자별 근무 내역 1일 ~ 말일 · 지급 · 공제 · 실지급액 · ※ 계산 방법)로 바꾸고 옛 `PayTable` · `WorkBreakdown` 을 지움, 재검토 중 안내 문구를 두 줄로 고침.
 
 ## 2026-12-10
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 일자별 근무 내역 리뷰 반영(WHALEERP-794): 주휴를 주지 않은 주의 주휴 수당 금액도 api `weeklyHolidayAmount` 를 그대로 보이고, 금액 글자는 `formatWon` 을 같이 쓴다.
