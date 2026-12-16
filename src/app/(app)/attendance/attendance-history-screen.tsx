@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AttendanceDayCard, BottomSheet, Button, Collapse, DayOffRow, MaskIcon, Notice, SegmentedControl, StatusChip, SubLine, WorkTimeBar, segmentTabId } from "@/components/common";
+import { AttendanceDayCard, BottomSheet, Button, Collapse, DayOffRow, MaskIcon, MoreHint, Notice, SegmentedControl, StatusChip, SubLine, WorkTimeBar, segmentTabId } from "@/components/common";
 import { EASE_OUT } from "@/components/common/theme";
 import {
   barOf,
@@ -20,6 +20,7 @@ import {
   weekDays,
   weekBarRange,
   weekRows,
+  type EditValue,
   type MyAttendanceDay,
 } from "@/lib/attendance-history";
 import type { MyAttendanceRecords } from "@/lib/my-attendance";
@@ -134,15 +135,20 @@ function DayCard({
           <StatusChip tone="warning">확인 필요</StatusChip>
         </span>
         <WorkTimeBar {...bar} />
-        <span className="flex flex-col pt-[2px] text-[13px]">
-          {flaggedPairLines(day, today).map((line, i) => (
-            <span key={i}>{line}</span>
-          ))}
+        <span className="flex w-full items-end gap-[8px] pt-[2px]">
+          <span className="flex min-w-0 flex-1 flex-col text-[13px]">
+            {flaggedPairLines(day, today).map((line, i) => (
+              <span key={i}>{line}</span>
+            ))}
+          </span>
+          <MoreHint label="자세히" />
         </span>
       </button>
     );
 
   const state = day.date < today ? "done" : day.date === today ? "today" : "upcoming";
+  // 연필(보정 · 대신 등록, HIST-1)과 퇴근 기록 없음(HIST-4) 카드는 눌러 시트를 연다. 연필만으로는 44px 를 못 채워 카드 전체를 덮는다.
+  const sheet: Sheet = isEdited(day) ? { kind: "edits", day } : day.status === "MISSING_CHECK_OUT" ? { kind: "missing-out", day } : null;
   const card = (
     <AttendanceDayCard
       state={state}
@@ -150,11 +156,10 @@ function DayCard({
       status={statusChipOf(day, today)}
       edited={isEdited(day)}
       summary={summaryOf(day, today)}
+      more={sheet ? (sheet.kind === "edits" ? "수정 내역" : "자세히") : undefined}
       {...bar}
     />
   );
-  // 연필(보정 · 대신 등록, HIST-1)과 퇴근 기록 없음(HIST-4) 카드는 눌러 시트를 연다. 연필만으로는 44px 를 못 채워 카드 전체를 덮는다.
-  const sheet: Sheet = isEdited(day) ? { kind: "edits", day } : day.status === "MISSING_CHECK_OUT" ? { kind: "missing-out", day } : null;
   if (!sheet) return card;
   return (
     <div className="relative">
@@ -166,6 +171,22 @@ function DayCard({
         className={`absolute inset-0 rounded-[18px] transition-[background-color] duration-150 ${EASE_OUT} active:bg-staff-primary/5`}
       />
     </div>
+  );
+}
+
+/** 바뀐 시각 — 처음 기록은 흐린 취소선, 수정한 시각은 굵게. 화면 읽기는 「14:32에서 15:00으로 수정」 */
+function EditValueText({ value }: { value: EditValue }) {
+  if (typeof value === "string") return value;
+  return (
+    <span className="inline-flex items-center gap-[6px]">
+      <s className="text-staff-text-muted">{value.before}</s>
+      <span className="sr-only">에서</span>
+      <span className="text-staff-text-muted">
+        <MaskIcon src="/icons/arrow-right-small.svg" size={12} />
+      </span>
+      <strong className="font-bold text-staff-text">{value.after}</strong>
+      <span className="sr-only">으로 수정</span>
+    </span>
   );
 }
 
@@ -185,18 +206,20 @@ function DaySheets({ sheet, onClose, onOpen }: { sheet: Sheet; onClose: () => vo
       >
         {edits.map((e) => (
           <Sunken key={`${e.at}-${e.kind}`}>
-            <Values rows={editRows(e)} />
+            <Values rows={editRows(e).map(([k, v]) => [k, <EditValueText key={k} value={v} />])} />
           </Sunken>
         ))}
-        <p className="text-[12px] text-staff-text-muted">
-          기록이 다르면 근무지 관리자에게 문의해 주세요.
+        <Notice icon={<MaskIcon src="/icons/store-line.svg" size={16} />}>
+          실제 출퇴근 시각과 다르다면
+          <br />
+          <strong>근무지 관리자에게 문의해 주세요.</strong>
           {proxy && (
             <>
               <br />
-              앱으로 직접 등록하려면 위치정보 수집·이용에 다시 동의해야 합니다.
+              앱으로 직접 출퇴근하려면 위치정보 수집·이용에 다시 동의해 주세요.
             </>
           )}
-        </p>
+        </Notice>
       </BottomSheet>
       <BottomSheet
         open={sheet?.kind === "flag"}
