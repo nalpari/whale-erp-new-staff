@@ -174,12 +174,19 @@ function DayCard({
   );
 }
 
-/** 바뀐 시각 — 처음 기록은 흐린 취소선, 수정한 시각은 굵게. 화면 읽기는 「14:32에서 15:00으로 수정」 */
+/**
+ * 바뀐 시각 — 처음 기록은 흐린 취소선, 수정한 시각은 굵게. 화면 읽기는 「14:32에서 15:00으로 수정」. 처음 기록이 없었으면
+ * 「없음」은 지운 값이 아니라 취소선 없이 흐리게 둔다. 통째 글자(「기록」 줄)는 길어 좁은 폰에서 줄을 바꾼다.
+ */
 function EditValueText({ value }: { value: EditValue }) {
   if (typeof value === "string") return value;
   return (
-    <span className="inline-flex items-center gap-[6px]">
-      <s className="text-staff-text-muted">{value.before}</s>
+    <span className="inline-flex flex-wrap items-center justify-end gap-x-[6px]">
+      {value.before === "없음" ? (
+        <span className="text-staff-text-muted">없음</span>
+      ) : (
+        <s className="text-staff-text-muted">{value.before}</s>
+      )}
       <span className="sr-only">에서</span>
       <span className="text-staff-text-muted">
         <MaskIcon src="/icons/arrow-right-small.svg" size={12} />
