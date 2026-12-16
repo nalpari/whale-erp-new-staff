@@ -29,7 +29,7 @@ const RIGHT = `pr-[18px] pl-[10px] text-right tabular-nums whitespace-nowrap ${D
 
 function WorkTable({ rows }: { rows: WorkBreakdownRow[] }) {
   return (
-    <div className="overflow-x-auto rounded-[4px] border border-[#8f9eaf]">
+    <div tabIndex={0} role="region" aria-label="일자별 근무 내역 — 옆으로 밀어 보기" className="overflow-x-auto rounded-[4px] border border-[#8f9eaf]">
       <table className="w-full min-w-[620px] border-collapse text-[14px] text-[#3c4046]">
         <colgroup>
           <col className="w-[110px]" />
@@ -130,31 +130,26 @@ function CalcTable({ rows }: { rows: CalcRow[] }) {
   return (
     <div className="flex flex-col gap-[6px] rounded-[4px] border border-[#e9edf5] bg-[#f8f9fb] px-[16px] py-[12px]">
       <p className="text-[14px] font-semibold text-[#3c4046]">※ 계산 방법</p>
-      {/* 폰 폭에서도 가로로 밀지 않는다 — 산출식은 줄을 바꿔 다 보인다(시급이 둘인 달은 「 + 」로 길어진다) */}
-      <table className="w-full table-fixed border-collapse text-[13px] text-[#3c4046]">
-        <colgroup>
-          <col className="w-[104px]" />
-          <col />
-          <col className="w-[96px]" />
-        </colgroup>
+      {/* 폰 폭에서는 세 칸이 좁아 산출식이 금액 칸에 겹쳤다(360px 에서 산출식 칸 32px) — 지급 · 공제 표처럼 쌓는다: 줄마다 윗줄 「항목 ⋯ 금액」,
+          아랫줄 산출식을 전체 폭으로(2026-12-11 통합테스트 리뷰). 긴 숫자 · 낱말도 칸 안에서 꺾인다 */}
+      <table className="w-full border-collapse text-[13px] text-[#3c4046]">
         <thead>
           <tr className="h-[28px] border-b border-[#e5e5e5] text-[#888888]">
             <th scope="col" className="pr-[6px] text-left font-medium">
-              항목
-            </th>
-            <th scope="col" className="px-[6px] text-left font-medium">
-              산출식
+              항목 · 산출식
             </th>
             <th scope="col" className="pl-[6px] text-right font-medium">
               금액
             </th>
           </tr>
         </thead>
-        <tbody className="[&>tr:first-child>td]:pt-[4px]">
+        <tbody className="[&>tr:first-child>td]:pt-[6px]">
           {rows.map((r) => (
-            <tr key={r.key} className="h-[24px]">
-              <td className="py-[3px] pr-[6px] text-left align-top break-keep text-[#888888]">{r.name}</td>
-              <td className="px-[6px] py-[3px] text-left align-top break-keep tabular-nums">{r.formula}</td>
+            <tr key={r.key}>
+              <td className="py-[3px] pr-[6px] text-left align-top break-keep [overflow-wrap:anywhere]">
+                <span className="block text-[#888888]">{r.name}</span>
+                <span className="block tabular-nums">{r.formula}</span>
+              </td>
               <td className="py-[3px] pl-[6px] text-right align-top whitespace-nowrap tabular-nums">{won(r.amount)}</td>
             </tr>
           ))}

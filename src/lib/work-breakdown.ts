@@ -231,7 +231,8 @@ export function withItemAmounts(rows: WorkBreakdownRow[], items: readonly Pick<P
     if (!code) return r;
     const calculated = Number(r.amount.replace(/[^\d]/g, "")) || 0;
     const item = items.find((i) => i.itemCode === code);
-    const now = item?.adjustedAmount ?? null;
+    // 관리자 미리보기(칸 값 = 고친 값 ?? 계산값)와 같게
+    const now = item ? (item.adjustedAmount ?? item.calculatedAmount) : null;
     if (now === null || now === calculated) {
       total += calculated;
       return r;
