@@ -280,7 +280,7 @@ export function calculationRows(
       const calculation = month("month/overtime")?.calculation;
       formula = edited(i)
         ? paid(i.workMinutes)
-        : calculation && payslip.isPremiumApplied !== null
+        : calculation && i.workMinutes && payslip.isPremiumApplied !== null
           ? (exactFormula(calculation.minutes, calculation.wage, amount, payslip.isPremiumApplied ? 1.5 : 1) ?? WORK_TABLE_SUM)
           : i.calculationText;
     } else if (i.itemCode === "NIGHT_WORK_PAY" || i.itemCode === "HOLIDAY_WORK_PAY") {
