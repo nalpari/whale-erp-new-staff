@@ -2,6 +2,7 @@
 
 ## 2026-12-17
 
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 통합테스트 반영: 가입 · 초대 코드 화면의 필수 칸 별표(`RequiredMark`)를 신고 정보 칸과 같은 빨강(`text-staff-error`)으로, 데모 join 도 맞췄다.
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — WHALEERP-821 최신 main 병합: 급여명세서 상세가 관리자 미리보기와 같은 표로 바뀐 것에 나눈 장 제목(`payslipDetailTitle` · EmploymentType enum 받기)을 얹음. 동작 변경 없음.
 
 ## 2026-12-16

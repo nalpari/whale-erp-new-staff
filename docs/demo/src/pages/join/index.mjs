@@ -40,7 +40,7 @@ const codeView = (fail) =>
     steps("1 / 3 · 초대 코드", 1, 3) +
       lead("초대 코드 입력", "초대받은 휴대전화번호와 초대 코드 8자리를 입력해 주세요.", { align: "left", heading: "h2" }) +
       textField({
-        label: "휴대전화번호*",
+        label: `휴대전화번호${REQ}`,
         type: "tel",
         inputmode: "numeric",
         required: true,
@@ -50,7 +50,7 @@ const codeView = (fail) =>
         "aria-invalid": fail ? "true" : undefined,
       }) +
       textField({
-        label: "초대 코드*",
+        label: `초대 코드${REQ}`,
         maxlength: 8,
         autocapitalize: "characters",
         required: true,
@@ -63,9 +63,12 @@ const codeView = (fail) =>
   ) +
   dock(button("다음", { "data-gate": "code", ...go("invite") }) + (fail ? ghost("여러 번 틀리면?", go("code-locked")) : ghost("번호나 코드가 맞지 않으면?", go("code-fail"))));
 
-// 선택 칸 두 개(성별 · 외국인 여부). 라벨은 textField 와 같은 모양.
+// 필수 칸 별표 — 앱의 RequiredMark 와 같은 빨강(text-staff-error). 화면 낭독기에는 숨긴다.
+const REQ = `<span aria-hidden="true" class="text-staff-error">*</span>`;
+
+// 선택 칸 두 개(성별 · 외국인 여부, 둘 다 필수). 라벨은 textField 와 같은 모양.
 const pick = (labelText, items, value) =>
-  `<div class="flex flex-col gap-[8px]"><p class="text-[13px] font-semibold text-staff-text-sub">${labelText}</p>${segmentedControl({ label: labelText.replace("*", ""), items, value })}</div>`;
+  `<div class="flex flex-col gap-[8px]"><p class="text-[13px] font-semibold text-staff-text-sub">${labelText}${REQ}</p>${segmentedControl({ label: labelText, items, value })}</div>`;
 
 const go = (id, toast) => ({ "data-go": id, "data-toast": toast });
 const ghost = (label, a = {}) => button(label, { variant: "ghost", ...a });
@@ -180,27 +183,27 @@ const VIEWS = {
         // 인적사항 다섯 가지(운영 정책 ACC-23). 이름·생년월일·성별·외국인 여부가 계약서와 다르면 날인 전 본인 대조에서 수정 요청으로 이어지고(운영 정책 JOI-10), 가입을 막지는 않는다.
         // 휴대전화번호는 계정의 매칭 키라 읽기 전용이다 — 고칠 수 있으면 남의 번호로 가입해 그 사람의 다음 초대를 막을 수 있다(JOIN-7).
         `<p class="text-[15px] font-bold">인적사항</p>` +
-        textField({ label: "이름*", autocomplete: "name", required: true, placeholder: "이름을 입력해 주세요", value: "김민서" }) +
+        textField({ label: `이름${REQ}`, autocomplete: "name", required: true, placeholder: "이름을 입력해 주세요", value: "김민서" }) +
         readOnlyField({
-          label: "휴대전화번호*",
+          label: `휴대전화번호${REQ}`,
           value: "010-9284-5521",
           help: "번호 변경이 필요하면 근무지 관리자에게 문의해 주세요.",
         }) +
-        textField({ label: "생년월일*", inputmode: "numeric", maxlength: 8, placeholder: "YYYYMMDD", required: true, value: "19980412", help: "가입 후에는 변경할 수 없으니 정확히 입력해 주세요." }) +
-        pick("성별*", [{ value: "m", label: "남" }, { value: "f", label: "여" }], "f") +
-        pick("외국인 여부*", [{ value: "n", label: "내국인" }, { value: "y", label: "외국인" }], "n") +
+        textField({ label: `생년월일${REQ}`, inputmode: "numeric", maxlength: 8, placeholder: "YYYYMMDD", required: true, value: "19980412", help: "가입 후에는 변경할 수 없으니 정확히 입력해 주세요." }) +
+        pick("성별", [{ value: "m", label: "남" }, { value: "f", label: "여" }], "f") +
+        pick("외국인 여부", [{ value: "n", label: "내국인" }, { value: "y", label: "외국인" }], "n") +
         `<hr class="border-staff-border-light">` +
         `<p class="text-[15px] font-bold">로그인 정보</p>` +
         textField({
-          label: "이메일*",
+          label: `이메일${REQ}`,
           type: "email",
           required: true,
           placeholder: "이메일을 입력해 주세요",
           value: "minseo.kim@gmail.com",
           help: "로그인 아이디로 사용됩니다.",
         }) +
-        textField({ label: "비밀번호*", type: "password", required: true, placeholder: "비밀번호를 입력해 주세요" }) +
-        textField({ label: "비밀번호 확인*", type: "password", required: true, placeholder: "비밀번호를 한 번 더 입력해 주세요" }) +
+        textField({ label: `비밀번호${REQ}`, type: "password", required: true, placeholder: "비밀번호를 입력해 주세요" }) +
+        textField({ label: `비밀번호 확인${REQ}`, type: "password", required: true, placeholder: "비밀번호를 한 번 더 입력해 주세요" }) +
         sunken(
           `<p class="text-[13px] font-semibold text-staff-text-sub">비밀번호 조건</p><ul class="flex flex-col gap-[6px] pt-[8px] text-[13px] [&_b]:font-bold">${unmet(
             "영문 대소문자·숫자·특수문자 중 <b>3가지</b> 이상",
@@ -208,7 +211,7 @@ const VIEWS = {
         ) +
         `<hr class="border-staff-border-light">` +
         // 검색 버튼은 입력칸 높이(52)에 맞춘다. outline 은 44px 라 직접 그린다.
-        `<div class="flex flex-col gap-[8px]"><label for="join-address" class="text-[13px] font-semibold text-staff-text-sub">주소*</label><div class="flex gap-[8px]"><input id="join-address" readonly required placeholder="주소를 검색해 주세요" value="서울 마포구 양화로 12" class="${FIELD}"><button type="button" data-toast="주소 검색을 엽니다" class="h-[52px] shrink-0 rounded-[12px] border border-staff-border bg-white px-[18px] text-[14px] font-semibold transition-colors duration-150 ease-out active:bg-staff-primary-inactive">검색</button></div></div>` +
+        `<div class="flex flex-col gap-[8px]"><label for="join-address" class="text-[13px] font-semibold text-staff-text-sub">주소${REQ}</label><div class="flex gap-[8px]"><input id="join-address" readonly required placeholder="주소를 검색해 주세요" value="서울 마포구 양화로 12" class="${FIELD}"><button type="button" data-toast="주소 검색을 엽니다" class="h-[52px] shrink-0 rounded-[12px] border border-staff-border bg-white px-[18px] text-[14px] font-semibold transition-colors duration-150 ease-out active:bg-staff-primary-inactive">검색</button></div></div>` +
         textField({ label: "상세주소", placeholder: "상세주소", value: "3층 302호" }) +
         `<hr class="border-staff-border-light">` +
         // 약관 동의(JOIN-6). 필수 둘은 1팀 TERMS_TYPE 의 직원 앱 회원가입용(STAFF_TERMS_SERVICE · STAFF_PRIVACY),
