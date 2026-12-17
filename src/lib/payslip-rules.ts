@@ -14,6 +14,23 @@ export function itemAmount(item: PayslipItem): number {
 
 export const isEarning = (item: PayslipItem) => item.itemCategory === "EARNING";
 
+// 공제 보이는 순서 — 관리자 웹 [급여명세서 미리보기](front src/app/payslips/payslip-row.ts 의 sortDeductions)와 같다: 4대보험(국민연금 · 건강보험 ·
+// 장기요양보험 · 고용보험) → 세금(소득세 · 지방소득세) → 3.3% 두 줄 → 추가 공제(받은 순서). api 는 고용보험을 장기요양보험 앞에, 3.3% 를 추가 공제 뒤에 준다
+const DEDUCTION_ORDER = ["NATIONAL_PENSION", "HEALTH_INSURANCE", "LONG_TERM_CARE_INSURANCE", "EMPLOYMENT_INSURANCE", "INCOME_TAX", "LOCAL_INCOME_TAX", "BUSINESS_INCOME_TAX", "BUSINESS_LOCAL_INCOME_TAX"];
+
+/** 공제 줄을 관리자 미리보기 순서로 — 모르는 기본 공제는 세금 뒤, 추가 공제(ADDITIONAL)는 맨 뒤에 받은 순서대로 */
+export function sortDeductions<T extends Pick<PayslipItem, "itemCode" | "itemCategory">>(items: readonly T[]): T[] {
+  const rank = (item: T) => {
+    if (item.itemCategory === "ADDITIONAL") return DEDUCTION_ORDER.length + 1;
+    const i = DEDUCTION_ORDER.indexOf(item.itemCode);
+    return i < 0 ? DEDUCTION_ORDER.length : i;
+  };
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => rank(a.item) - rank(b.item) || a.index - b.index)
+    .map((x) => x.item);
+}
+
 /** 3.3% 원천징수를 켜면 소득세 · 지방소득세가 빠진다 — 3.3% 가 사업소득세 3% + 지방소득세 0.3% 라서다(PAY-03). */
 const REPLACED_BY_WITHHOLDING = new Set(["INCOME_TAX", "LOCAL_INCOME_TAX"]);
 

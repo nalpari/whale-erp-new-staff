@@ -328,11 +328,15 @@ function partsOf(text: string | null): Record<string, string> {
   return out;
 }
 
+/** 연필 시트 값 — 글자 하나, 또는 바뀐 시각(처음 기록 → 수정한 시각) */
+export type EditValue = string | { before: string; after: string };
+
 /**
- * 연필 시트의 줄(목업 attendance-history 시트). 보정은 바뀐 쪽만 「수정 전 퇴근 17:48」 · 「수정 후 퇴근 18:02」, 대신 등록은
- * 「출근 · 퇴근 09:00 · 18:00」. 전후 값 글자를 읽지 못하면 통째로 보인다.
+ * 연필 시트의 줄(목업 attendance-history 시트). 보정은 바뀐 쪽만 「출근 14:32 → 15:00」처럼 한 줄에 처음 기록과 수정한 시각을
+ * 나란히 둔다(2026-12-16 통합테스트 — 「수정 전 · 수정 후」 네 줄은 위아래를 번갈아 봐야 했다). 대신 등록은 「출근 · 퇴근 09:00 · 18:00」.
+ * 전후 값 글자를 읽지 못하면 「기록」 한 줄에 통째로 보인다.
  */
-export function editRows(e: Edit): [string, string][] {
+export function editRows(e: Edit): [string, EditValue][] {
   if (e.kind === "PROXY") {
     const a = partsOf(e.after);
     const value = a.출근 ? (a.퇴근 ? `${a.출근} · ${a.퇴근}` : a.출근) : e.after;
@@ -346,15 +350,9 @@ export function editRows(e: Edit): [string, string][] {
   const before = partsOf(e.before);
   const after = partsOf(e.after);
   const changed = (["출근", "퇴근"] as const).filter((k) => after[k] && before[k] !== after[k]);
-  const diff: [string, string][] = changed.length
-    ? changed.flatMap((k): [string, string][] => [
-        [`수정 전 ${k}`, before[k] ?? "없음"],
-        [`수정 후 ${k}`, after[k]],
-      ])
-    : [
-        ["수정 전", e.before ?? "-"],
-        ["수정 후", e.after],
-      ];
+  const diff: [string, EditValue][] = changed.length
+    ? changed.map((k): [string, EditValue] => [k, { before: before[k] ?? "없음", after: after[k] }])
+    : [["기록", { before: e.before ?? "없음", after: e.after }]];
   return [...diff, ["수정한 사람", e.by], ["수정 시각", stampLabel(e.at)], ["사유", e.reason]];
 }
 

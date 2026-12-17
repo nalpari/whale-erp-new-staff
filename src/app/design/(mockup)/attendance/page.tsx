@@ -44,6 +44,7 @@ export default function MockupAttendancePage() {
               schedule={{ start: "09:00", end: "18:00" }}
               worked={{ start: "09:14", end: "18:00" }}
               summary="출근 09:14 · 퇴근 18:00"
+              more="수정 내역"
             />
             <AttendanceDayCard
               state="today"

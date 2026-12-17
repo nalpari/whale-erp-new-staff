@@ -117,19 +117,23 @@ test("확인 필요 사유(HIST-3)와 누계 기간 이름", () => {
   assert.equal(rangeLabel("2025-10-23", "2026-10-23"), "2025년 10월 23일 – 2026년 10월 23일");
 });
 
-test("연필 시트 줄 — 보정은 바뀐 쪽만, 대신 등록은 시각만(목업)", () => {
+test("연필 시트 줄 — 보정은 바뀐 쪽만 처음 → 수정 한 줄, 대신 등록은 시각만(목업)", () => {
   const base = { at: "2026-09-09T13:10:00Z", by: "박지수", byRole: "BP 마스터" };
   assert.deepEqual(editRows({ ...base, kind: "CORRECTION", before: "출근 09:14 · 퇴근 17:48", after: "출근 09:14 · 퇴근 18:02", reason: "퇴근 시각 미태깅 정정" }), [
-    ["수정 전 퇴근", "17:48"],
-    ["수정 후 퇴근", "18:02"],
+    ["퇴근", { before: "17:48", after: "18:02" }],
     ["수정한 사람", "박지수"],
     ["수정 시각", "9월 9일 22:10"],
     ["사유", "퇴근 시각 미태깅 정정"],
   ]);
   assert.deepEqual(editRows({ ...base, kind: "CORRECTION", before: "출근 09:14 · 퇴근 없음", after: "출근 09:14 · 퇴근 18:30", reason: "r" }).slice(0, 2), [
-    ["수정 전 퇴근", "없음"],
-    ["수정 후 퇴근", "18:30"],
+    ["퇴근", { before: "없음", after: "18:30" }],
+    ["수정한 사람", "박지수"],
   ]);
+  assert.deepEqual(editRows({ ...base, kind: "CORRECTION", before: "출근 14:32 · 퇴근 16:31", after: "출근 15:00 · 퇴근 16:00", reason: "r" }).slice(0, 2), [
+    ["출근", { before: "14:32", after: "15:00" }],
+    ["퇴근", { before: "16:31", after: "16:00" }],
+  ]);
+  assert.deepEqual(editRows({ ...base, kind: "CORRECTION", before: null, after: "알 수 없는 값", reason: "r" })[0], ["기록", { before: "없음", after: "알 수 없는 값" }]);
   assert.deepEqual(editRows({ ...base, kind: "PROXY", before: null, after: "출근 09:00 · 퇴근 18:00", reason: "위치정보 동의 없음" }).slice(0, 2), [
     ["출근 · 퇴근", "09:00 · 18:00"],
     ["등록한 사람", "박지수"],
