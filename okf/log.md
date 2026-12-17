@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-17
+
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — WHALEERP-821 최신 main 병합: 급여명세서 상세가 관리자 미리보기와 같은 표로 바뀐 것에 나눈 장 제목(`payslipDetailTitle` · EmploymentType enum 받기)을 얹음. 동작 변경 없음.
+
 ## 2026-12-16
 
 * **Update**: [whale-erp-staff](/whale-erp-staff.md) — 통합테스트 반영: 출퇴근 현황 수정 이력 시트를 「출근 14:32 → 15:00」 한 줄 비교와 점포 아이콘 안내 상자로, 눌러 시트가 열리는 카드에 「수정 내역 ›」 · 「자세히 ›」 표시.
@@ -11,6 +15,7 @@
 ## 2026-12-11
 
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 통합테스트 반영: 급여명세서 상세를 관리자 미리보기와 같은 표(일자별 근무 내역 1일 ~ 말일 · 지급 · 공제 · 실지급액 · ※ 계산 방법)로 바꾸고 옛 `PayTable` · `WorkBreakdown` 을 지움, 재검토 중 안내 문구를 두 줄로 고침.
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 고용 형태가 바뀐 달 급여명세서 계약별 분할(WHALEERP-821): 나눈 명세서(`isSplit`)의 목록 · 상세 제목에 장 이름 「12월 · 파트타이머(12/1 ~ 12/6)」(`splitLabel` · `payslipListTitle` · `payslipDetailTitle`). `api-types.d.ts` 를 api staryu 의 openapi.json 으로 다시 만들었다. 나눈 장 제목은 말줄임 대신 낱말 단위로 줄을 바꿔 360px 폭에서도 기간이 보인다.
 
 ## 2026-12-10
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 일자별 근무 내역 리뷰 반영(WHALEERP-794): 주휴를 주지 않은 주의 주휴 수당 금액도 api `weeklyHolidayAmount` 를 그대로 보이고, 금액 글자는 `formatWon` 을 같이 쓴다.
