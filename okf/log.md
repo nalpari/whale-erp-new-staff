@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-21
+
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — WHALEERP-825: 급여명세서 일자별 근무 내역 날짜 줄 비고 맨 앞에 플랫폼 공식 휴일 「공휴일 · 성탄절」(api `workBreakdown.holidays`, 근무하지 않은 날도), 다른 비고는 「 · 」로 뒤에 잇는다. api 타입 다시 생성(그사이 api 에 생긴 상품 · 카테고리 · 가격 경로 등도 함께 들어왔다 — 이 앱 코드는 쓰지 않는다).
+
 ## 2026-12-17
 
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 통합테스트 반영: 가입 · 초대 코드 화면의 필수 칸 별표(`RequiredMark`)를 신고 정보 칸과 같은 빨강(`text-staff-error`)으로, 데모 join 도 맞췄다.
