@@ -103,7 +103,8 @@ export function workBreakdownRows(
   const elsewhereText = (status: string) =>
     status === "PAID_IN_PREVIOUS_MONTH" ? `${period ? monthName(period.start, -1) : "앞 달"} 명세서에 포함` : `${period ? monthName(period.start, 1) : "다음 달"} 명세서에 포함`;
   // 공식 휴일인 날은 비고 맨 앞에 「공휴일 · 이름」, 다른 비고가 있으면 뒤에 「 · 」로 잇는다 — 근무하지 않은 날도(WHALEERP-825, S-DOVWAR)
-  const holidayNames = new Map(b.holidays.map((h) => [h.date, h.name]));
+  // holidays 가 없는 응답(이번 칸 전 api — 이 앱만 두고 api 를 되돌린 경우)이면 공휴일 비고만 빼고 표는 그대로 그린다
+  const holidayNames = new Map((b.holidays ?? []).map((h) => [h.date, h.name]));
   const withHoliday = (date: string, note: string | null) => {
     const name = holidayNames.get(date);
     if (name === undefined) return note;

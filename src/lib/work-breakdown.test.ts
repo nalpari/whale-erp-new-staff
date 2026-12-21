@@ -312,6 +312,16 @@ test("공식 휴일이면 근무 여부와 상관없이 비고 맨 앞에 「공
   assert.equal(noteOf("2026-11-04"), null);
 });
 
+test("holidays 칸이 없는 응답(이번 칸 전 api)이면 공휴일 비고만 빼고 표는 그대로 그린다(WHALEERP-825)", () => {
+  const old: Partial<PayslipWorkBreakdown> = breakdown([week({ days: [day({ overtimeMinutes: 60 })] })]);
+  delete old.holidays;
+  const rows = workBreakdownRows(old as PayslipWorkBreakdown, labels);
+  assert.deepEqual(
+    rows.filter((r) => r.kind === "day").map((r) => r.note),
+    ["연장근로 1 h"],
+  );
+});
+
 test("계산 방법 — 기본급 · 주휴수당은 「N시간 M분 × 시급」, 연장은 × 1.5배, 0 원 줄 · 식 없는 줄(상여 · 비과세)은 없다", () => {
   const items = [
     calculationItem(1, "BASE_PAY", "기본급", { calculatedAmount: 137_600 }),
