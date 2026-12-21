@@ -49,6 +49,7 @@ const breakdown = (weeks: PayslipWorkWeek[], over: Partial<PayslipWorkBreakdown>
   weeks,
   totalAmount: 0,
   isDifferentFromItems: false,
+  holidays: [],
   ...over,
 });
 
@@ -279,6 +280,37 @@ const monthRows = [
 ] as Parameters<typeof calculationRows>[1];
 const calculationOf = (items: ReturnType<typeof calculationItem>[], over: Partial<Parameters<typeof calculationRows>[0]> = {}, rows = monthRows) =>
   calculationRows({ isPremiumApplied: true, isWithholdingApplied: false, grossPayAmount: 1_250_000, items, ...over }, rows).map((r) => [r.name, r.formula, r.amount]);
+
+test("공식 휴일이면 근무 여부와 상관없이 비고 맨 앞에 「공휴일 · 이름」, 다른 비고는 「 · 」로 뒤에 잇는다(WHALEERP-825)", () => {
+  const rows = workBreakdownRows(
+    breakdown(
+      [
+        week({ weekStartDate: "2026-10-26", weeklyHolidayStatus: "PAID_IN_PREVIOUS_MONTH" }),
+        week({
+          weekStartDate: "2026-11-02",
+          days: [day({ workDate: "2026-11-03", weekday: "TUE", overtimeMinutes: 60 })],
+          workedMinutes: 480,
+          amount: 80_240,
+          totalAmount: 80_240,
+        }),
+      ],
+      {
+        holidays: [
+          { date: "2026-11-01", name: "앞 주 휴일" },
+          { date: "2026-11-03", name: "근무한 휴일" },
+          { date: "2026-11-05", name: "쉰 휴일" },
+        ],
+      },
+    ),
+    labels,
+    { start: "2026-11-01", end: "2026-11-30" },
+  );
+  const noteOf = (date: string) => rows.find((r) => r.kind === "day" && r.date === date)!.note;
+  assert.equal(noteOf("2026-11-01"), "공휴일 · 앞 주 휴일 · 10월 명세서에 포함");
+  assert.equal(noteOf("2026-11-03"), "공휴일 · 근무한 휴일 · 연장근로 1 h");
+  assert.equal(noteOf("2026-11-05"), "공휴일 · 쉰 휴일");
+  assert.equal(noteOf("2026-11-04"), null);
+});
 
 test("계산 방법 — 기본급 · 주휴수당은 「N시간 M분 × 시급」, 연장은 × 1.5배, 0 원 줄 · 식 없는 줄(상여 · 비과세)은 없다", () => {
   const items = [

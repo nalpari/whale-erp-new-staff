@@ -14,7 +14,7 @@ export type WorkBreakdownRow = {
   weekday: string;
   /** 줄 이름 — 날짜 줄이 아닐 때만 */
   label: string;
-  /** 비고 칸(요일 뒤) — 날짜 줄은 「연장근로 1 h」 · 「10월 명세서에 포함」, 주휴 수당 줄은 「10월 근무 12.5 h 포함」이나 주휴를 주지 않은 까닭(GET /enums PayslipWeeklyHolidayStatus) */
+  /** 비고 칸(요일 뒤) — 날짜 줄은 「연장근로 1 h」 · 「10월 명세서에 포함」(공식 휴일이면 앞에 「공휴일 · 성탄절」), 주휴 수당 줄은 「10월 근무 12.5 h 포함」이나 주휴를 주지 않은 까닭(GET /enums PayslipWeeklyHolidayStatus) */
   note: string | null;
   hours: string;
   wage: string;
@@ -102,6 +102,13 @@ export function workBreakdownRows(
   // 「앞 · 다음 달」 대신 실제 달 — 급여월을 모르면 앞 · 다음 달
   const elsewhereText = (status: string) =>
     status === "PAID_IN_PREVIOUS_MONTH" ? `${period ? monthName(period.start, -1) : "앞 달"} 명세서에 포함` : `${period ? monthName(period.start, 1) : "다음 달"} 명세서에 포함`;
+  // 공식 휴일인 날은 비고 맨 앞에 「공휴일 · 이름」, 다른 비고가 있으면 뒤에 「 · 」로 잇는다 — 근무하지 않은 날도(WHALEERP-825, S-DOVWAR)
+  const holidayNames = new Map(b.holidays.map((h) => [h.date, h.name]));
+  const withHoliday = (date: string, note: string | null) => {
+    const name = holidayNames.get(date);
+    if (name === undefined) return note;
+    return note === null ? `공휴일 · ${name}` : `공휴일 · ${name} · ${note}`;
+  };
   const weeks = new Map(b.weeks.map((w) => [w.weekStartDate, w]));
   // api 가 준 주에 더해, 급여월 날짜가 든 모든 주를 차례로 걷는다 — api 가 빠뜨린 주의 날짜도 보이게
   const starts = new Set(b.weeks.map((w) => w.weekStartDate));
@@ -130,13 +137,13 @@ export function workBreakdownRows(
               weekday: labels.weekday(d.weekday),
               label: "",
               // 연장은 근무시간 뒤 괄호가 아니라 비고 칸에 쓴다(2026-12-11 통합테스트 사용자 지정)
-              note: d.overtimeMinutes > 0 ? `연장근로 ${workHoursText(d.overtimeMinutes)}` : null,
+              note: withHoliday(d.workDate, d.overtimeMinutes > 0 ? `연장근로 ${workHoursText(d.overtimeMinutes)}` : null),
               hours: workHoursText(d.workedMinutes),
               wage: won(d.hourlyWage),
               amount: won(d.amount),
             }
           : // 근무하지 않은 날 — 시간 · 금액은 「-」, 시급은 비운다
-            { key: at(date), kind: "day", date: dateText(date), weekday: labels.weekday(weekdayCode(date)), label: "", note: elsewhere, hours: "-", wage: "", amount: "-" },
+            { key: at(date), kind: "day", date: dateText(date), weekday: labels.weekday(weekdayCode(date)), label: "", note: withHoliday(date, elsewhere), hours: "-", wage: "", amount: "-" },
       );
     }
     // 앞 · 다음 달 명세서가 맡는 주(또는 api 가 주지 않은 주)도 주간 소계 한 줄로 닫는다 — 소계가 없으면 그 주 날짜가 다음 주 묶음에 붙어
