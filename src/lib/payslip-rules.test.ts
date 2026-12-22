@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   filterYears,
+  formatWon,
   historyEntries,
   isItemShown,
   itemAmount,
@@ -190,4 +191,9 @@ test("목록 · 상세 제목 — 나눈 명세서는 장 이름, 아니면 지�
   const whole = { isSplit: false, periodStartDate: "2026-12-01", periodEndDate: "2026-12-31", employmentType: "FULL_TIME" } as const;
   assert.equal(payslipListTitle(whole, []), "2026년 12월 급여");
   assert.equal(payslipDetailTitle(whole, []), "2026년 12월 급여명세서");
+});
+
+test("정산 환급(마이너스) 금액은 앞에 「-」를 붙여 「-120,000」으로 보인다(WHALEERP-826)", () => {
+  assert.equal(formatWon(-120_000), "-120,000");
+  assert.equal(formatWon(60_000), "60,000");
 });
