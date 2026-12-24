@@ -74,7 +74,7 @@ export function parseNotificationId(raw: string): number | null {
 const OPEN_FAILURES = {
   unavailable: "해당 내용을 열 수 없습니다. 삭제되었거나 더 이상 볼 수 없는 내용입니다.",
   notfound: "이 알림은 더 이상 볼 수 없습니다.",
-  failed: "알림을 열지 못했습니다. 아래 목록에서 다시 눌러 주세요.",
+  failed: "알림을 열지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
 };
 export const notificationOpenFailurePath = (reason: keyof typeof OPEN_FAILURES) => `/notifications?open=${reason}`;
 export const notificationOpenFailure = (raw: unknown): string | null =>
