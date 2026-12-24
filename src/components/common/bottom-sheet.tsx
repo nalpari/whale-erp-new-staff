@@ -39,7 +39,8 @@ export function BottomSheet({
   heading?: ReactNode;
   /** 글자면 \n 에서 줄을 바꾼다. 굵게 할 곳은 <strong> 으로 넘긴다(데모 <b>). */
   description?: ReactNode;
-  closeLabel?: string;
+  /** 맨 아래 닫기 버튼 글자. null 이면 버튼을 넣지 않는다 — 안쪽 버튼 하나로만 넘어가는 시트(알림 허용 안내)가 dismissible={false} 와 함께 쓴다. */
+  closeLabel?: string | null;
   /** "close" 면 열릴 때 첫 포커스를 닫기 버튼에 둔다 — 위험 동작 버튼이 먼저 포커스를 받아 엔터 한 번에 눌리는 것을 막는다(탈퇴 확인). 기본은 브라우저 동작. */
   initialFocus?: "close";
   /**
@@ -284,14 +285,16 @@ export function BottomSheet({
           )}
           <div className="flex flex-col gap-[13px] pt-[20px]">
             {children}
-            <button
-              ref={closeRef}
-              type="button"
-              onClick={onClose}
-              className="flex min-h-[52px] items-center justify-center rounded-[14px] text-[15px] font-semibold text-staff-text-sub transition-colors duration-150 ease-out active:bg-staff-primary-inactive"
-            >
-              {closeLabel}
-            </button>
+            {closeLabel !== null && (
+              <button
+                ref={closeRef}
+                type="button"
+                onClick={onClose}
+                className="flex min-h-[52px] items-center justify-center rounded-[14px] text-[15px] font-semibold text-staff-text-sub transition-colors duration-150 ease-out active:bg-staff-primary-inactive"
+              >
+                {closeLabel}
+              </button>
+            )}
           </div>
         </div>
       </div>

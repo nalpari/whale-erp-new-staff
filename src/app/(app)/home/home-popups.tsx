@@ -19,14 +19,16 @@ import { isSignRequestDismissed } from "@/lib/sign-request-seen";
 import type { ShownTermsVersions } from "@/lib/staff-terms";
 import { AffiliationPopup } from "./affiliation-popup";
 import { HqReconsentPopup } from "./hq-reconsent-popup";
+import { PushPermissionPopup, usePushPermissionAsk } from "./push-permission-popup";
 import { TermsAgreementPopup } from "./terms-agreement-popup";
 
 type Rows = { label: string; value: string; sub?: string }[];
-type Sheet = "terms" | "sign" | "affiliation" | "reconsent";
+type Sheet = "terms" | "sign" | "affiliation" | "reconsent" | "push";
 
 /**
- * 홈 위 팝업 넷 — 약관 동의(ACC-23, WHALEERP-774 · 다시 동의 818), 서명 요청(WHALEERP-148), 근무지 추가 요청(144), 사업자 제공 다시 동의(ATT-30 v252).
- * 한 번에 하나만, 약관 동의 → 서명 요청 → 근무지 추가 요청 → 다시 동의 순이다(순서의 근거는 home/page.tsx 의 HomeRequests). 약관 동의는
+ * 홈 위 팝업 다섯 — 약관 동의(ACC-23, WHALEERP-774 · 다시 동의 818), 서명 요청(WHALEERP-148), 근무지 추가 요청(144), 사업자 제공 다시 동의(ATT-30 v252),
+ * 휴대전화 알림 허용 안내(F-WVSHAP, 설치형 앱에서만).
+ * 한 번에 하나만, 약관 동의 → 서명 요청 → 근무지 추가 요청 → 다시 동의 → 알림 허용 안내 순이다(순서의 근거는 home/page.tsx 의 HomeRequests). 약관 동의는
  * 닫을 수 없어 동의할 때까지 다른 팝업이 뜨지 않는다. 규칙은 셋이다.
  * - 보고 있는 시트는 그대로 둔다 — 그사이 다른 쪽 기억이 지워지거나 홈을 다시 받아도, 닫을(「나중에 하기」 · 가기) 때까지.
  * - 한 시트를 닫으면 다 내려간 뒤(SHEET_CLOSE_MS) 다음 시트를 연다 — 겹쳐 보이지 않게.
@@ -67,6 +69,7 @@ export function HomePopups({
     return subscribeSignRequestReopen(reopen);
   }, [router]);
 
+  const push = usePushPermissionAsk();
   const waiting: Record<Sheet, boolean> = {
     terms: terms !== null,
     sign: useSyncExternalStore(
@@ -84,11 +87,12 @@ export function HomePopups({
       () => reconsent !== null && readHqReconsentSeen() !== reconsent.key,
       () => false,
     ),
+    push: push.waiting,
   };
   // 보고 있는 시트(잠금). 그것이 닫히면 내려가는 동안(closing) 비워 둔다.
   const [shown, setShown] = useState<Sheet | null>(null);
   const [closing, setClosing] = useState(false);
-  const pick: Sheet | null = waiting.terms ? "terms" : waiting.sign ? "sign" : waiting.affiliation ? "affiliation" : waiting.reconsent ? "reconsent" : null;
+  const pick: Sheet | null = waiting.terms ? "terms" : waiting.sign ? "sign" : waiting.affiliation ? "affiliation" : waiting.reconsent ? "reconsent" : waiting.push ? "push" : null;
   // 약관 동의는 보고 있는 다른 시트보다도 먼저다 — 첫 조회가 잠시 실패해 다른 시트가 먼저 열렸다가 약관 동의가 필요해지면, 그 시트를
   // 내리고(내려가는 시간을 둔 뒤) 약관 동의를 연다(PR-Agent). 동의 전에는 서명 화면 등으로 가지 않게
   const next: Sheet | null = waiting.terms
@@ -119,6 +123,7 @@ export function HomePopups({
       {sign && <SignRequestSheet open={next === "sign"} requestKey={sign.key} href={sign.href} rows={sign.rows} />}
       {affiliation && <AffiliationPopup open={next === "affiliation"} summary={affiliation} />}
       {keptReconsent && <HqReconsentPopup open={next === "reconsent"} reconsentKey={keptReconsent.key} />}
+      <PushPermissionPopup open={next === "push"} onDone={push.done} />
     </>
   );
 }

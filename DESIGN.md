@@ -294,7 +294,7 @@ radius 8 · 좌우 10 · 상하 4 · 12px semibold. 톤: `working` 근무 중, `
 - **SwitchRow:** 설정 한 줄. 위아래 17 · 제목 15px semibold · 설명 12px · 오른쪽 스위치. 목록이 #E8EDF3 선으로 줄을 나눈다.
 
 ### Bottom Sheet — `BottomSheet` · `SheetOption`
-- **BottomSheet:** 네이티브 `<dialog>`. 흰 바탕 · 위 모서리 26 · 위 그림자 · 40×4 손잡이 · 제목 20px bold · 설명 14px · 좌우 24. 뒤 화면 #17253D 38% + 1.5px 흐림. 아래에서 260ms 로 올라오고 200ms 로 내려간다. 뒤 화면·Esc·「닫기」로 닫는다.
+- **BottomSheet:** 네이티브 `<dialog>`. 흰 바탕 · 위 모서리 26 · 위 그림자 · 40×4 손잡이 · 제목 20px bold · 설명 14px · 좌우 24. 뒤 화면 #17253D 38% + 1.5px 흐림. 아래에서 260ms 로 올라오고 200ms 로 내려간다. 뒤 화면·Esc·「닫기」로 닫는다. 휴대전화 알림 허용 안내 시트만 닫기 버튼이 없고 [계속] 하나로 운영체제 창으로 간다(`dismissible={false}` · `closeLabel={null}`, Apple 심사 5.1.1(iv)).
 - **SheetOption:** 52px · radius 12 · #E4E8EF 테두리 · 15px semibold. 고른 것은 19px 체크.
 
 ### Dock · Alert · DangerButton · Toast · CheckBox

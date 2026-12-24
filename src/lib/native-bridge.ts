@@ -322,3 +322,37 @@ export function measureLocation(bridge?: Bridge | null): Promise<BridgeResult<Ap
     describeMalformed: appLocationProblems,
   });
 }
+
+/** 휴대전화 알림 권한. 뜻은 앱 `docs/native-bridge.md` 「푸시」 — notDetermined 만 아직 묻지 않은 상태다. */
+export type PushStatus = "granted" | "provisional" | "notDetermined" | "denied" | "deniedPermanently";
+
+const PUSH_STATUSES: readonly unknown[] = ["granted", "provisional", "notDetermined", "denied", "deniedPermanently"];
+
+export type AppPushPermission = { status: PushStatus };
+export type AppPushToken = { status: PushStatus; token: string | null };
+
+export function isAppPushPermission(data: unknown): data is AppPushPermission {
+  return typeof data === "object" && data !== null && "status" in data && PUSH_STATUSES.includes(data.status);
+}
+
+export function isAppPushToken(data: unknown): data is AppPushToken {
+  return isAppPushPermission(data) && "token" in data && (data.token === null || (typeof data.token === "string" && data.token !== ""));
+}
+
+/** `requestPushPermission` 을 기다리는 시간. 사용자가 권한 창에서 선택하는 동안 앱이 55초까지 기다린다. */
+export const REQUEST_PUSH_PERMISSION_TIMEOUT_MS = 60_000;
+
+/** 지금 알림 권한. 묻지 않는다. 옛 앱(기능 없음) · 앱 밖이면 unavailable. */
+export function getPushPermission(bridge?: Bridge | null): Promise<BridgeResult<AppPushPermission>> {
+  return callNative("pushPermission", [], isAppPushPermission, bridge);
+}
+
+/** 운영체제 알림 허용 창을 띄우고 선택한 결과를 받는다. iOS 는 한 번 거절하면 다시 물을 수 없다. 이미 정했으면 창 없이 지금 값. */
+export function requestPushPermission(bridge?: Bridge | null): Promise<BridgeResult<AppPushPermission>> {
+  return callNative("requestPushPermission", [], isAppPushPermission, bridge, { timeoutMs: REQUEST_PUSH_PERMISSION_TIMEOUT_MS });
+}
+
+/** 이 기기의 앱 푸시 토큰. 권한이 없으면 token 은 null. 약속과 다른 답은 토큰이 콘솔에 남지 않게 고정 표식만 남긴다. */
+export function getPushToken(bridge?: Bridge | null): Promise<BridgeResult<AppPushToken>> {
+  return callNative("pushToken", [], isAppPushToken, bridge, { describeMalformed: () => "(토큰이 있을 수 있어 남기지 않음)" });
+}

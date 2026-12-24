@@ -1,6 +1,7 @@
 # Bundle history
 
 ## 2026-12-24
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 설치형 앱의 휴대전화 알림 허용 안내(홈 팝업 맨 뒤 순서)와 푸시 토큰 등록(api `PUT /me/push-token`, WHALEERP-321). `BottomSheet` 의 `closeLabel` 에 null(닫기 버튼 없음) 추가. api 타입 다시 생성. **배포 순서**: api → 이 웹(먼저 배포되면 등록만 실패하고 다음에 다시 시도한다).
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — PR 전 코드리뷰 반영: `/app-version.json` 이름을 바꾸면 404, proxy matcher 를 고치면 리다이렉트를 받는다고 바로잡았다(앱은 리다이렉트를 따라가지 않는다).
 
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 설치형 앱 강제 업데이트용 `/app-version.json`(로그인 없음, api `GET /public-staff-app-versions` 전달). api 타입 다시 생성(그사이 api 에 생긴 픽업 · 매장 프로그램 경로 등도 함께 들어왔다 — 이 앱 코드는 쓰지 않는다). **배포 순서**: api → 이 웹.
