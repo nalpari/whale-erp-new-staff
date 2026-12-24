@@ -63,6 +63,23 @@ export function targetHref(target: NotificationTarget | null | undefined, more =
   return null;
 }
 
+/** 주소의 알림 번호(앱 푸시가 여는 /notifications/<번호>). 1 이상의 정수가 아니면 null */
+export function parseNotificationId(raw: string): number | null {
+  if (!/^[1-9]\d{0,15}$/.test(raw)) return null;
+  const id = Number(raw);
+  return Number.isSafeInteger(id) ? id : null;
+}
+
+/** 앱 푸시로 연 알림을 열지 못한 까닭 — 알림함 주소 `?open=` 으로 넘겨 안내한다 */
+const OPEN_FAILURES = {
+  unavailable: "해당 내용을 열 수 없습니다. 삭제되었거나 더 이상 볼 수 없는 내용입니다.",
+  notfound: "이 알림은 더 이상 볼 수 없습니다.",
+  failed: "알림을 열지 못했습니다. 아래 목록에서 다시 눌러 주세요.",
+};
+export const notificationOpenFailurePath = (reason: keyof typeof OPEN_FAILURES) => `/notifications?open=${reason}`;
+export const notificationOpenFailure = (raw: unknown): string | null =>
+  typeof raw === "string" && Object.hasOwn(OPEN_FAILURES, raw) ? OPEN_FAILURES[raw as keyof typeof OPEN_FAILURES] : null;
+
 const kstDay = (at: Date) => Math.floor((at.getTime() + KST_OFFSET_MS) / DAY_MS);
 const kstTime = (at: Date) => new Date(at.getTime() + KST_OFFSET_MS).toISOString().slice(11, 16);
 
