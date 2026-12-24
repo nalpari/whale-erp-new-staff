@@ -6,8 +6,11 @@ import {
   isPreferenceCategory,
   keepNotificationOrigin,
   notificationMore,
+  notificationOpenFailure,
+  notificationOpenFailurePath,
   notificationOrigin,
   notificationsBackHref,
+  parseNotificationId,
   singleParam,
   targetHref,
   timeLabel,
@@ -79,4 +82,18 @@ test("수신 설정 묶음 — 네 가지, 모르는 값은 거른다", () => {
   );
   assert.equal(isPreferenceCategory("TODO"), true);
   assert.equal(isPreferenceCategory("ETC"), false);
+});
+
+test("앱 푸시 주소의 알림 번호는 1 이상의 정수만 읽는다", () => {
+  assert.equal(parseNotificationId("12"), 12);
+  for (const raw of ["0", "-1", "012", "1.5", "1e3", "abc", "", " 1", "9999999999999999"]) assert.equal(parseNotificationId(raw), null, raw);
+});
+
+test("앱 푸시로 열지 못한 까닭은 아는 값만 안내한다", () => {
+  for (const reason of ["unavailable", "notfound", "failed"] as const) {
+    const url = new URL(notificationOpenFailurePath(reason), "http://x.invalid");
+    assert.equal(url.pathname, "/notifications");
+    assert.ok(notificationOpenFailure(url.searchParams.get("open")));
+  }
+  for (const raw of [undefined, null, "", "toString", ["failed"]]) assert.equal(notificationOpenFailure(raw), null);
 });

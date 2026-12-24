@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Alert, BottomNav, Button, PageHeader } from "@/components/common";
 import { getMyNotifications } from "@/lib/my-notifications";
-import { NOTIFICATION_MAX_PAGES, NOTIFICATION_PAGE_SIZE, notificationMore } from "@/lib/notifications";
+import { NOTIFICATION_MAX_PAGES, NOTIFICATION_PAGE_SIZE, notificationMore, notificationOpenFailure } from "@/lib/notifications";
 import { requireSession } from "@/lib/session";
 import { NotificationList } from "./notification-list";
 
@@ -22,7 +22,10 @@ function GearIcon() {
 // 「더 보기」는 주소 ?more= 로 받는 건수를 늘린다 — 새로 고침해도 같은 만큼 보이고, 알림이 연 화면에서 뒤로 와도 같은 만큼이다(LST-04). 누른 자리에서 아래로 이어 붙이고 방문 기록은 쌓지 않는다(scroll=false · replace).
 export default async function NotificationsPage({ searchParams }: PageProps<"/notifications">) {
   await requireSession();
-  const more = notificationMore((await searchParams).more);
+  const params = await searchParams;
+  const more = notificationMore(params.more);
+  // 앱 푸시로 들어왔는데 열지 못했다([notificationId]/route.ts)
+  const openFailure = notificationOpenFailure(params.open);
   const list = await getMyNotifications(`pageSize=${NOTIFICATION_PAGE_SIZE * more}`);
 
   return (
@@ -42,6 +45,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
         }
       />
       <div className="flex flex-col gap-[16px] px-[22px] pt-[20px] pb-[24px] leading-[1.5]">
+        {openFailure && <Alert tone="warning">{openFailure}</Alert>}
         {!list ? (
           <>
             <Alert tone="warning">알림을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</Alert>
