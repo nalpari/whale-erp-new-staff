@@ -718,6 +718,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/push-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 이 로그인(접속)에 앱 푸시 토큰을 등록한다. 로그인할 때마다, 그리고 토큰이 바뀔 때 부른다. 여러 번 불러도 된다.
+         *     어느 접속인지는 로그인 토큰에서 읽는다. 로그아웃 · 탈퇴 · 비밀번호 재설정으로 접속이 끝나면 토큰도 삭제된다.
+         */
+        put: operations["MyPushTokenController_register"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public-code-items": {
         parameters: {
             query?: never;
@@ -5936,6 +5956,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pickup/me/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 장바구니 열기
+         * @description 앱에 보이지 않는 점포 · 지워진 메뉴 · 운영을 멈춘 옵션을 정리하고 notices 로 알린다. 품절 · 주문받기 · 가격은 보지 않는다.
+         */
+        get: operations["CartsController_open"];
+        /**
+         * 로그인 때 기기 장바구니 옮기기
+         * @description 기기 장바구니가 비었으면 서버 장바구니를 그대로 쓴다. 둘 다 있으면 기기 장바구니로 바꾸고 CART_REPLACED 를 알린다.
+         */
+        put: operations["CartsController_replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pickup/me/cart/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 담기 */
+        post: operations["CartsController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pickup/me/cart/items/{cartItemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 지우기 */
+        delete: operations["CartsController_remove"];
+        options?: never;
+        head?: never;
+        /** 수량 바꾸기 */
+        patch: operations["CartsController_changeQuantity"];
+        trace?: never;
+    };
+    "/pickup/me/cart/items/{cartItemId}/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 옵션 바꾸기
+         * @description 바꾼 결과가 다른 줄과 같으면 그 줄을 이 줄에 합친다.
+         */
+        put: operations["CartsController_changeOptions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pickup/cart/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 비회원 장바구니 확인
+         * @description 회원 장바구니를 열 때와 같은 정리를 한 줄을 준다. 아무것도 저장하지 않는다.
+         */
+        post: operations["GuestCartController_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pickup/pos/auth/erp-login": {
         parameters: {
             query?: never;
@@ -6731,6 +6850,17 @@ export interface components {
              *     그래야 세 값이 실제로 반영된다(점포 사업자정보와 같은 패턴).
              */
             verificationToken: string;
+        };
+        /**
+         * @description 토큰을 준 앱
+         * @enum {string}
+         */
+        StaffAppPlatform: "ANDROID" | "IOS";
+        RegisterPushTokenDto: {
+            /** @description 토큰을 준 앱 */
+            platform: components["schemas"]["StaffAppPlatform"];
+            /** @description 앱 브리지 `pushToken` 이 준 Firebase 기기 토큰. 값의 모양은 Firebase 가 정하므로 공백 없는 글자인지만 본다. */
+            token: string;
         };
         CodeItemsResponseDto: {
             /**
@@ -15630,6 +15760,88 @@ export interface components {
             latitude: number;
             longitude: number;
         };
+        CartOptionDto: {
+            productOptionId: number;
+            /** @description 지금 이름. 판매를 멈춘 옵션이면 담을 때의 이름 */
+            optionName: string;
+            quantity: number;
+            /** @description 이 옵션이 메뉴 1개에 더하는 금액(원, MNU-05). 셈할 수 없으면 null */
+            addedAmount: number | null;
+        };
+        CartLineDto: {
+            /** @description 회원 장바구니의 줄 ID — 비회원 확인에서는 null */
+            cartItemId: number | null;
+            productId: number;
+            productName: string;
+            quantity: number;
+            /** @description 지금 적용 가격(원) */
+            priceAmount: number;
+            /** @description 할인가가 있을 때 취소선으로 보일 판매가(원). 없으면 null */
+            listPriceAmount: number | null;
+            options: components["schemas"]["CartOptionDto"][];
+            /** @description (가격 + 옵션 금액) × 수량. 걸린 것이 있으면 null */
+            lineAmount: number | null;
+            issues: ("OPTION_UNAVAILABLE" | "OPTION_INVALID")[];
+        };
+        CartNoticeDto: {
+            /** @enum {string} */
+            code: "PRODUCT_REMOVED" | "STORE_UNAVAILABLE" | "OPTION_REMOVED" | "QUANTITY_CAPPED" | "CART_REPLACED";
+            /** @description 앱이 그대로 보일 문구. 여러 줄이면 줄바꿈으로 잇는다 */
+            message: string;
+        };
+        CartDto: {
+            /** @description 비었으면 null */
+            storeId: number | null;
+            /** @description 최근 담은 줄이 위 */
+            lines: components["schemas"]["CartLineDto"][];
+            /** @description 줄 금액 합계(원). 셈할 수 없는 줄이 있으면 null */
+            totalAmount: number | null;
+            notices: components["schemas"]["CartNoticeDto"][];
+        };
+        DeviceCartOptionDto: {
+            /** @description 담을 때의 옵션명 — 지운 옵션을 알릴 때만 쓴다 */
+            optionName: string;
+            productOptionId: number;
+            /** @description 옵션 수량 — 수량을 정하지 않는 옵션은 1. 옵션마다의 최대 수량은 서비스가 메뉴 값으로 본다 */
+            quantity: number;
+        };
+        DeviceCartLineDto: {
+            /** @description 같은 productOptionId 는 한 번만 */
+            options: components["schemas"]["DeviceCartOptionDto"][];
+            productId: number;
+            /** @description 담을 때의 메뉴명 — 뺀 메뉴를 알릴 때만 쓴다 */
+            productName: string;
+            /** @description 1~20 */
+            quantity: number;
+        };
+        DeviceCartDto: {
+            lines: components["schemas"]["DeviceCartLineDto"][];
+            /** @description 줄이 있으면 필수. 빈 장바구니는 null 이어도 된다 */
+            storeId: number | null;
+        };
+        CartOptionInputDto: {
+            productOptionId: number;
+            /** @description 옵션 수량 — 수량을 정하지 않는 옵션은 1. 옵션마다의 최대 수량은 서비스가 메뉴 값으로 본다 */
+            quantity: number;
+        };
+        AddCartItemDto: {
+            /** @description 같은 productOptionId 는 한 번만 */
+            options: components["schemas"]["CartOptionInputDto"][];
+            storeId: number;
+            productId: number;
+            /** @description 1~20 */
+            quantity: number;
+            /** @description 다른 점포 메뉴가 장바구니에 있을 때 앞의 메뉴를 모두 지운 뒤 넣는다 — 409 CART_OTHER_STORE 뒤 고객이 [담기]를 누르면 true 로 다시 보낸다 */
+            replaceOtherStore?: boolean;
+        };
+        ChangeCartQuantityDto: {
+            /** @description 1~20 */
+            quantity: number;
+        };
+        ChangeCartOptionsDto: {
+            /** @description 같은 productOptionId 는 한 번만 */
+            options: components["schemas"]["CartOptionInputDto"][];
+        };
         PosErpLoginDto: {
             /** @description 관리자 로그인ID. 대소문자를 구분한다. */
             loginId: string;
@@ -15707,7 +15919,7 @@ export interface components {
             end: number;
         };
         OrderSettingsResponseDto: {
-            /** @description 내일 0시부터 쓸 번호대. 바뀐 것이 없으면 null. */
+            /** @description 내일 0시부터 쓸 번호대. 바뀐 것이 없거나 바로 적용했으면 null. */
             nextPickupNumberRange: components["schemas"]["NextPickupNumberRangeDto"] | null;
             /** @description 한국 시각 +09:00. 저장한 적이 없으면 null. */
             updatedAt: string | null;
@@ -15733,7 +15945,7 @@ export interface components {
              * @enum {number}
              */
             minPickupMinutes?: 5 | 10 | 15 | 20 | 25 | 30;
-            /** @description 픽업번호 번호대 — 내일(한국 날짜) 0시부터 쓴다. */
+            /** @description 픽업번호 번호대 — 오늘(한국 날짜) 픽업번호가 나가기 전이면 바로, 나간 뒤면 내일 0시부터 쓴다. */
             pickupNumberRange?: components["schemas"]["PickupNumberRangeDto"];
         };
         StaffAppVersionDto: {
@@ -16989,6 +17201,56 @@ export interface operations {
             };
             /** @description 국세청 연동 장애 */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MyPushTokenController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterPushTokenDto"];
+            };
+        };
+        responses: {
+            /** @description 등록됨 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 토큰 · 플랫폼 형식 오류 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 만료되었거나 종료된 접속 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 관리자 토큰 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 같은 기기에 나중에 로그인한 접속이 있음 — 다시 부르지 않는다 */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -35730,6 +35992,267 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CartsController_open: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 임시 고객 번호 — APP_ENV local · dev · test 에서만 받는다 */
+                "x-pickup-dev-customer": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDto"];
+                };
+            };
+            /** @description 고객 번호를 받을 수 없다 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CartsController_replace: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 임시 고객 번호 — APP_ENV local · dev · test 에서만 받는다 */
+                "x-pickup-dev-customer": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceCartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDto"];
+                };
+            };
+            /** @description 고객 번호를 받을 수 없다 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CartsController_add: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 임시 고객 번호 — APP_ENV local · dev · test 에서만 받는다 */
+                "x-pickup-dev-customer": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCartItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDto"];
+                };
+            };
+            /** @description 고객 번호를 받을 수 없다 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description STORE_NOT_FOUND — 앱에 보이지 않는 점포 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CART_OTHER_STORE(cartStoreId) · CART_FULL · STORE_NOT_OPEN · LINE_NOT_ORDERABLE(issues) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CartsController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 임시 고객 번호 — APP_ENV local · dev · test 에서만 받는다 */
+                "x-pickup-dev-customer": string;
+            };
+            path: {
+                cartItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDto"];
+                };
+            };
+            /** @description 고객 번호를 받을 수 없다 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CART_ITEM_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CartsController_changeQuantity: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 임시 고객 번호 — APP_ENV local · dev · test 에서만 받는다 */
+                "x-pickup-dev-customer": string;
+            };
+            path: {
+                cartItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeCartQuantityDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDto"];
+                };
+            };
+            /** @description 고객 번호를 받을 수 없다 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CART_ITEM_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CartsController_changeOptions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 임시 고객 번호 — APP_ENV local · dev · test 에서만 받는다 */
+                "x-pickup-dev-customer": string;
+            };
+            path: {
+                cartItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeCartOptionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDto"];
+                };
+            };
+            /** @description 고객 번호를 받을 수 없다 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CART_ITEM_NOT_FOUND · STORE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description LINE_NOT_ORDERABLE(issues) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GuestCartController_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceCartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDto"];
+                };
             };
         };
     };

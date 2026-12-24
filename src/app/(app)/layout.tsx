@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { StaffRoot } from "@/components/common";
 import { PageSlide } from "@/components/common/page-slide";
+import { PushRegistrar } from "./push-registrar";
 
 // 직원 근무 앱 화면 틀. 한 열이고 폭은 화면을 채운다 — 폴더블(Fold 펼침·Duo)처럼 넓은 화면도 폭을 고정하지 않고 맞춰 늘고 준다.
 // (auth) 와 (app) 은 같은 틀이다. 로그인 없이 여는 화면과 로그인한 화면을 나눠 둔 것이고, proxy 는 폴더가 아니라
@@ -12,6 +13,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <main className="flex min-h-[100dvh] w-full flex-col overflow-x-clip bg-staff-bg">
         <PageSlide>{children}</PageSlide>
       </main>
+      <PushRegistrar />
     </StaffRoot>
   );
 }

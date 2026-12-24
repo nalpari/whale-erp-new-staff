@@ -11,7 +11,7 @@ sources:
   - { id: design-md, resource: ../DESIGN.md, title: Design system }
   - { id: withdrawal, resource: ../src/app/(app)/me/withdrawal/actions.ts, title: 회원 탈퇴 화면 · 서버 액션 }
   - { id: affiliation-done, resource: ../src/app/(app)/affiliations/done/page.tsx, title: 근무지 추가 확인 결과 화면 — 수락 완료의 「근로계약서 서명하기」 }
-generated: { by: claude-code/opus-5.6, at: 2026-12-24T05:06:02Z }
+generated: { by: claude-code/opus-5.6, at: 2026-12-24T06:48:01Z }
 ---
 
 # Stack
@@ -49,6 +49,7 @@ generated: { by: claude-code/opus-5.6, at: 2026-12-24T05:06:02Z }
 * `src/lib/join.ts` - 진입 · 가입의 순수 계산(테스트 `join.test.ts`): 초대 코드 정리 · 모양(`normalizeInviteCode` · `isInviteCode`, 0 · O · 1 · I 없음), 번호 칸 하이픈(`formatPhone`), 초대 쿠키 값 거르기(`parseInvitationLookup`), api 오류 가르기(`invitationProblemOf` — 404 틀림 · 끝남, 409 가입 마침 · 계정 있음 · 이메일 중복, 400 만 19세 미만 · 생년월일, 429 는 `code` 가 `INVITATION_CODE_LOCKED` 일 때만 잠금), 가입 400 사유를 붙일 칸(`signupFieldOf`), 보내기 전 생년월일 재확인(`needsBirthDateCheck` · `kstToday`), 쿠키에 넣을 글자 자르기(`clipChars`, 이모지를 반쪽으로 자르지 않음).
 * `src/lib/attempt-lock.ts` - 시도 잠금(로그인 계정 · 이메일 찾기 번호 · 초대 코드 번호). `lockOf` 가 429 를 잠금(본문의 해제 시각 `lockExpiresAt` 과 받은 순간의 Next 서버 시각 `serverNow` — 타입 `AttemptLock`) · 요청 제한(칸 없음) · 계약 어긋남(칸은 있는데 ISO 로 못 읽음 — 부른 쪽이 요청 제한 문구로 버티고 `logUnexpected` 로 남긴다)으로 가르고, `lockCountdown` 이 잠금 화면의 남은 시간 글자와 「다시」 버튼을 막을지를 정한다(시계가 돌기 전에는 열어 둠). 두 서버 액션의 잠금 상태와 두 `Locked` 화면이 함께 쓴다(테스트 `attempt-lock.test.ts`).
 * `src/app/_components/` - 화면 사이에 같이 쓰는 조각. `read-only-field.tsx`(읽기 전용 칸 · 카드 머리, 내 정보 · 가입. `placeholder` 를 주면 값이 빌 때 옅게 보인다 — 가입 주소 「주소를 검색해 주세요」), `address-search-sheet.tsx`(카카오 우편번호 시트 — 시트를 처음 연 뒤에만 스크립트를 넣는다, 내 정보의 주소 · 가입의 계정 등록), `new-password-fields.tsx`, `countdown.tsx`, `hq-sharing-terms.tsx`(사업자 제공 동의 전문 `HqSharingTermsBody` — 내 정보 › 동의 상세 카드의 내용 시트, 가입 · 근무지 추가 · 소속 추가 수락 동의 칸의 「내용 보기」 `HqSharingTermsButton`, ATT-30 · ATT-8 v257).
+* `src/app/(app)/push-registrar.tsx` · `push-actions.ts` · `src/lib/push-registration.ts` · `home/push-permission-popup.tsx` - 설치형 앱의 푸시(WHALEERP-321, 명세 F-WVSHAP). 앱(브리지 `pushPermission` · `requestPushPermission` · `pushToken`, `src/lib/native-bridge.ts`)은 권한 창과 토큰만 맡고 등록은 웹이 한다. 로그인한 화면 틀이 붙을 때(로그인 · 앱 열기)마다 api `PUT /me/push-token` 으로 등록하고, 화면으로 돌아올 때 토큰이 바뀌었거나 지난번에 실패했으면 다시 등록한다. 409(같은 기기에 나중에 로그인한 접속이 있음)면 같은 토큰으로 다시 부르지 않는다. 삭제는 api 가 접속이 끝날 때 하므로 부르지 않는다. 토큰은 콘솔 · 로그에 기록하지 않는다. 권한을 아직 묻지 않은 앱에서는 홈 팝업의 맨 뒤 순서로 안내 시트를 보이고 [계속]을 누르면 운영체제 창을 띄운다 — 닫기 버튼이 없는 것은 Apple 심사(5.1.1(iv)) 때문이고, 거절한 기기에는 다시 묻지 않는다. 앱 밖 브라우저에서는 아무 일도 하지 않는다.
 * `src/lib/time-left.ts` - `formatLeft`(남은 시간 mm:ss, 초 아래 버림). `src/app/_components/countdown.tsx` 가 다시 내보낸다(테스트 `time-left.test.ts`).
 * `src/app/design/` - 디자인 가이드 견본 화면(`/design`, 색인 제외). 맨 위 링크 줄에서 화면 목업으로 간다.
 * `src/app/design/(mockup)/` - 인증·API 없이 UI 만 보여 주는 화면 목업(`/design/login`, `/design/home`, `/design/check-in`, `/design/attendance`, `/design/work`, `/design/pay`, `/design/notification-settings` …). 모바일 앱에 들어갈 화면이라 폭 100% 로 그린다.

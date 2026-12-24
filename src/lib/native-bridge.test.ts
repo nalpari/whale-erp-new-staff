@@ -19,6 +19,11 @@ import {
   appLocationProblems,
   isAppDeviceId,
   getAppDeviceId,
+  getPushPermission,
+  getPushToken,
+  isAppPushPermission,
+  isAppPushToken,
+  requestPushPermission,
 } from "./native-bridge.ts";
 
 const ANDROID_APP =
@@ -411,4 +416,26 @@ test("deviceId 답이 약속과 다르면 malformed 이고 콘솔에는 값 대�
   assert.equal(ours.length, 1);
   assert.deepEqual(ours[0][1], { keys: ["ok", "data"], dataKeys: ["deviceId"], deviceId: "string(16)" });
   assert.equal(JSON.stringify(everything).includes(raw), false);
+});
+
+test("알림 권한 · 푸시 토큰 답은 약속한 모양만 받는다", async () => {
+  for (const status of ["granted", "provisional", "notDetermined", "denied", "deniedPermanently"]) assert.equal(isAppPushPermission({ status }), true);
+  assert.equal(isAppPushPermission({ status: "authorized" }), false);
+  assert.equal(isAppPushPermission(null), false);
+  assert.equal(isAppPushToken({ status: "granted", token: "t" }), true);
+  assert.equal(isAppPushToken({ status: "denied", token: null }), true);
+  assert.equal(isAppPushToken({ status: "granted", token: "" }), false);
+  assert.equal(isAppPushToken({ status: "granted" }), false);
+  const names: string[] = [];
+  const bridge: Bridge = { callHandler: async (name) => { names.push(name); return { ok: true, data: { status: "granted", token: "t" } }; } };
+  assert.equal((await getPushPermission(bridge)).ok, true);
+  assert.equal((await requestPushPermission(bridge)).ok, true);
+  assert.equal((await getPushToken(bridge)).ok, true);
+  assert.deepEqual(names, ["pushPermission", "requestPushPermission", "pushToken"]);
+});
+
+test("모양이 다른 푸시 토큰 답은 토큰을 콘솔에 남기지 않는다", async (t) => {
+  const error = t.mock.method(console, "error", () => {});
+  assert.deepEqual(await getPushToken(bridgeAnswering({ ok: true, data: { status: "???", token: "secret-token" } })), { ok: false, error: "malformed" });
+  assert.equal(JSON.stringify(error.mock.calls.map((call) => call.arguments)).includes("secret-token"), false);
 });
