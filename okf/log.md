@@ -1,5 +1,10 @@
 # Bundle history
 
+## 2026-12-24
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — PR 전 코드리뷰 반영: `/app-version.json` 이름을 바꾸면 404, proxy matcher 를 고치면 리다이렉트를 받는다고 바로잡았다(앱은 리다이렉트를 따라가지 않는다).
+
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 설치형 앱 강제 업데이트용 `/app-version.json`(로그인 없음, api `GET /public-staff-app-versions` 전달). api 타입 다시 생성(그사이 api 에 생긴 픽업 · 매장 프로그램 경로 등도 함께 들어왔다 — 이 앱 코드는 쓰지 않는다). **배포 순서**: api → 이 웹.
+
 ## 2026-12-21
 
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — WHALEERP-825: api 만 이전 버전으로 되돌려 응답에 `workBreakdown.holidays` 칸이 없어도 명세서 상세가 깨지지 않게 빈 목록으로 본다(공휴일 비고만 표시하지 않는다).
