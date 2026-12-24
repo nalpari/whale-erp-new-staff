@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["ZMT7XYGWKN.kr.co.whaleerp.staff"],
+        "components": [
+          { "/": "/invite" },
+          { "/": "/password-reset/link" },
+          { "/": "/affiliations" }
+        ]
+      }
+    ]
+  }
+}
