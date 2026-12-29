@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "근무지 추가 확인 · Whale ERP
 // 근무지 추가 확인 요청(WHALEERP-144). 로그인 뒤 홈 팝업 · 내 정보 - 내 근무지 · 알림톡 · 메일 링크(STAFF_APP_URL/affiliations,
 // 토큰 없음)가 모두 여기로 온다. 로그인하지 않았으면 proxy 가 로그인으로 보냈다가 돌려보낸다.
 // 요청이 하나면 바로 확인 화면, 여럿이면 목록에서 고른다(`?id=`). 데모는 하나만 보여 목록은 내 근무지 목록 모양으로 지었다(AffiliationRequestList).
-// 알림톡 버튼은 카카오톡 안의 브라우저로 열려 앱으로 넘어가지 않는다. 거기서 열렸을 때만 맨 위에 「앱에서 열기」를 보인다.
+// 알림톡 버튼은 카카오톡 안의 브라우저로 열려 앱으로 넘어가지 않는다. 거기서 열렸을 때만 「앱에서 열기」 팝업을 띄운다.
 export default async function AffiliationsPage({ searchParams }: PageProps<"/affiliations">) {
   const { id } = await searchParams;
   return (

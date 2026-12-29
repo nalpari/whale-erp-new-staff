@@ -1,5 +1,8 @@
 # Bundle history
 
+## 2026-12-29
+* **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 카카오톡에서 연 근무지 추가 화면의 「앱에서 열기」를 화면 맨 위 띠에서 팝업(바텀시트)으로 바꿨다(사용자 지정).
+
 ## 2026-12-28
 * **Update**: [Whale ERP Staff](/whale-erp-staff.md) — 근무지 추가 링크를 카카오톡 안의 브라우저로 열면 요청 화면과 로그인 화면 맨 위에 「앱에서 열기」를 표시한다.
 
