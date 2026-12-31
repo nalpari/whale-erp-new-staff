@@ -47,7 +47,9 @@ pipeline {
 
     stage('Build') {
       steps {
-        sh 'docker build -t $IMAGE:$TAG -t $IMAGE:$PROFILE-latest .'
+        // BuildKit 으로 빌드한다. Jenkins 에 buildx 플러그인이 있어야 한다(없으면 이 단계가 실패한다).
+        // --provenance=false: 빌드 정보를 따로 붙이지 않아 ECR 에 올라가는 이미지 구성이 전과 같다.
+        sh 'DOCKER_BUILDKIT=1 docker build --provenance=false -t $IMAGE:$TAG -t $IMAGE:$PROFILE-latest .'
       }
     }
 
@@ -109,16 +111,17 @@ pipeline {
   }
 
   post {
-    // 성공했을 때만 빌드 캐시를 비운다. -a 를 붙이지 않아 지금 이미지가 쓰는 층(의존성 설치 층)의 캐시는 남는다.
+    // 성공했을 때만 24시간 넘게 쓰지 않은 빌드 캐시를 비운다. 필터가 없으면 BuildKit 은 의존성 설치 층의 캐시까지 비운다.
+    // docker image prune 은 쓰지 않는다 — 같은 서버에서 도는 다른 작업의 pull 과 구형 빌더 build 가 쓰는 임시 파일까지
+    // 삭제해 「rename … no such file or directory」 로 실패시킨다(moby#53321). BuildKit 은 이름 없는 중간 이미지를 만들지 않는다.
     // 이 프로파일 이미지는 지금 것과 바로 이전 것(되돌릴 때 쓸 것)만 남기고 지운다. docker images 는 최신순이다.
     success {
       sh '''
-        docker builder prune -f || true
+        docker builder prune -f --filter until=24h || true
         docker images "$IMAGE" --format '{{.Tag}}' \
           | grep "^$PROFILE-" | grep -v -e "^$PROFILE-latest$" -e "^$TAG$" \
           | tail -n +2 | xargs -r -I{} docker rmi "$IMAGE:{}" || true
       '''
     }
-    always { sh 'docker image prune -f || true' }
   }
 }
